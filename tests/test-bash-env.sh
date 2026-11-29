@@ -213,7 +213,59 @@ expect_ok "uninstall: user-owned starship config untouched" run_q "$H4" --uninst
 expect_contains "uninstall: user starship config kept" 'format = "custom"' "$H4/.config/starship.toml"
 
 # ---------------------------------------------------------------------------
-# 10. CLI and wrapper dispatch
+# 10. Full install path with stubbed network/build tools
+# ---------------------------------------------------------------------------
+H7=$TESTROOT/h7
+STUB2=$TESTROOT/stub-full
+mkdir -p "$H7" "$STUB2"
+
+cat >"$STUB2/git" <<'EOF'
+#!/bin/sh
+for _last in "$@"; do :; done
+mkdir -p "$_last/contrib"
+printf 'all:\n\t@true\n' >"$_last/Makefile"
+printf '# fake contrib\n' >"$_last/contrib/contrib.mk"
+EOF
+cat >"$STUB2/make" <<'EOF'
+#!/bin/sh
+_prefix=
+while [ $# -gt 0 ]; do
+  case $1 in
+    PREFIX=*) _prefix=${1#PREFIX=}; shift ;;
+    *) shift ;;
+  esac
+done
+mkdir -p "$_prefix/share/blesh"
+printf '# fake ble.sh\n' >"$_prefix/share/blesh/ble.sh"
+EOF
+cat >"$STUB2/curl" <<'EOF'
+#!/bin/sh
+_dest=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -o) _dest=$2; shift 2 ;;
+    -*) shift ;;
+    *) shift ;;
+  esac
+done
+_work=$(mktemp -d)
+printf '#!/bin/sh\necho "starship 9.9.9"\n' >"$_work/starship"
+chmod +x "$_work/starship"
+tar -czf "$_dest" -C "$_work" starship
+rm -rf "$_work"
+EOF
+chmod +x "$STUB2/git" "$STUB2/make" "$STUB2/curl"
+
+expect_ok "full: install with stubbed downloads" \
+  env HOME="$H7" XDG_CONFIG_HOME="$H7/.config" XDG_STATE_HOME="$H7/.local/state" \
+  PATH="$STUB2:/usr/bin:/bin" "$INSTALL" --no-system --with-ble --quiet
+expect_file "full: starship installed" "$H7/.local/bin/starship"
+expect_file "full: ble.sh installed" "$H7/.local/share/blesh/ble.sh"
+expect_contains "full: bashrc loads ble.sh" "ble.sh must be sourced last" "$H7/.bashrc"
+expect_count "full: one managed block" "$MARK_START" "$H7/.bashrc" 1
+
+# ---------------------------------------------------------------------------
+# 11. CLI and wrapper dispatch
 # ---------------------------------------------------------------------------
 CLI_OUT=$(HOME=$H5 XDG_CONFIG_HOME=$H5/.config XDG_STATE_HOME=$H5/.local/state \
   sh "$CLI" bash --status 2>&1)
@@ -240,7 +292,7 @@ case $HELP_OUT in
 esac
 
 # ---------------------------------------------------------------------------
-# 11. Fail closed
+# 12. Fail closed
 # ---------------------------------------------------------------------------
 expect_fail "errors: unknown option" run_q "$H5" --nope
 expect_fail "errors: status and uninstall conflict" run_q "$H5" --status --uninstall

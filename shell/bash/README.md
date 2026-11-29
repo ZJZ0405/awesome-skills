@@ -66,8 +66,8 @@
 - `~/.config/starship.toml`：**只在文件不存在时**写入。已有配置原样保留。
 - `~/.local/bin/starship`：从 GitHub Releases 下载的 starship 二进制。
 - `~/.local/share/ble.sh` + `~/.local/share/blesh`：仅在 `--with-ble` 时。
-- 系统包：`bash-completion`、`fzf`、`zoxide`、`git`、`curl`、`make`，通过
-  apt/dnf/yum/zypper/pacman/apk 安装。
+- 系统包：`bash-completion`、`fzf`、`zoxide`、`git`、`curl`、`make`、`gawk`，
+  通过 apt/dnf/yum/zypper/pacman/apk 安装。
 
 `.bashrc` 块只做有条件的加载：某个命令不存在时自动跳过，不会让新终端报错。
 块里包含：

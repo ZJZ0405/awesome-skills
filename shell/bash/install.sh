@@ -137,7 +137,7 @@ OPTIONS
 
 WHAT IT INSTALLS
   System packages (via apt/dnf/yum/zypper/pacman/apk):
-    bash-completion, fzf, zoxide, git, curl, make
+    bash-completion, fzf, zoxide, git, curl, make, gawk
   User-local:
     starship (GitHub Releases)
     ble.sh (git clone + make install), only with --with-ble
@@ -237,7 +237,7 @@ install_packages() {
   fi
 
   if [ "$DRY_RUN" = 1 ]; then
-    say "  pkg   install bash-completion fzf zoxide git curl make (apt/dnf/...)"
+    say "  pkg   install bash-completion fzf zoxide git curl make gawk (apt/dnf/...)"
     return 0
   fi
 
@@ -259,15 +259,15 @@ install_packages() {
   elif have apk; then
     _PM=apk
   else
-    warn "no supported package manager; install manually: bash-completion fzf zoxide git curl make"
+    warn "no supported package manager; install manually: bash-completion fzf zoxide git curl make gawk"
     return 0
   fi
 
-  if pkg_install_group bash-completion fzf git curl make; then
-    ok "packages: bash-completion fzf git curl make"
+  if pkg_install_group bash-completion fzf git curl make gawk; then
+    ok "packages: bash-completion fzf git curl make gawk"
   else
     warn "package group failed; retrying individually"
-    for _pkg in bash-completion fzf git curl make; do
+    for _pkg in bash-completion fzf git curl make gawk; do
       if pkg_install_group "$_pkg"; then
         ok "package: $_pkg"
       else
@@ -354,32 +354,53 @@ install_ble() {
     return 0
   fi
 
+  if ! have make; then
+    warn "ble.sh: make is missing; install make or use --no-ble"
+    return 0
+  fi
+
   if [ ! -d "$BLE_REPO" ]; then
     if ! have git; then
       warn "ble.sh: git is missing; install git or use --no-ble"
       return 0
     fi
-    if git clone --depth=1 https://github.com/akinomyoga/ble.sh.git "$BLE_REPO" >/dev/null 2>&1; then
+    if git clone --depth=1 --recursive --shallow-submodules \
+      https://github.com/akinomyoga/ble.sh.git "$BLE_REPO" >/dev/null 2>&1; then
       ok "ble.sh: cloned"
     else
       warn "ble.sh: git clone failed; install it manually or use --no-ble"
       return 0
     fi
+  elif [ -e "$BLE_REPO/.git" ] && [ ! -f "$BLE_REPO/contrib/contrib.mk" ]; then
+    # Upgrading from an earlier checkout that was cloned without submodules.
+    if have git && git -C "$BLE_REPO" submodule update --init --depth 1 >/dev/null 2>&1; then
+      ok "ble.sh: initialized contrib submodule"
+    else
+      warn "ble.sh: could not initialize the contrib submodule"
+    fi
   fi
 
-  if [ ! -f "$BLE_REPO/ble.sh" ]; then
+  if [ ! -f "$BLE_REPO/Makefile" ] && [ ! -f "$BLE_REPO/GNUmakefile" ]; then
     warn "ble.sh: checkout looks incomplete: $(pretty "$BLE_REPO")"
+    return 0
+  fi
+  if [ ! -f "$BLE_REPO/contrib/contrib.mk" ]; then
+    warn "ble.sh: contrib submodule is missing; cannot build"
     return 0
   fi
 
   if have make; then
     if make -C "$BLE_REPO" install PREFIX="$HOME/.local" >/dev/null 2>&1; then
-      ok "ble.sh: $(pretty "$BLE_INSTALL")"
+      if [ -f "$BLE_INSTALL/ble.sh" ]; then
+        ok "ble.sh: $(pretty "$BLE_INSTALL")"
+      else
+        warn "ble.sh: make finished but $BLE_INSTALL/ble.sh is missing"
+      fi
     else
-      warn "ble.sh: make install failed; .bashrc will source the checkout directly"
+      warn "ble.sh: make install failed"
     fi
   else
-    warn "ble.sh: make is missing; .bashrc will source the checkout directly"
+    warn "ble.sh: make is missing; cannot build ble.sh"
   fi
 }
 
