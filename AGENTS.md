@@ -9,6 +9,9 @@ never replaces or slows down the shell path.
 
 - `skills/<name>/SKILL.md` — one skill per folder. This is the only content that
   gets installed.
+- `vendor/<name>/` — complete upstream source checkouts that keep their own
+  installation flow. The installer ignores them; `scripts/pack.sh` includes them.
+  Provenance lives in `vendor/sources.json`, not in the skills catalog.
 - `upstreams.json` — reviewed upstream whitelist; `upstreams.lock.json` — resolved
   commits and per-file SHA-256. Vendored skills are read-only; edit the config and
   re-run the sync, not the copy under `skills/`.

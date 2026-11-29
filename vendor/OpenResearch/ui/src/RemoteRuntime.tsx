@@ -1,0 +1,583 @@
+import { QueryEvents } from "./queries/Events";
+import { WorkspaceDomContext } from "./WorkspaceDom";
+import { useMachines } from "./machineSelection";
+import { WorkspaceConnection } from "./components/WorkspaceConnection";
+import { useWorkspace } from "./workspace";
+import { useQuery } from "@tanstack/react-query";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Outlet, useLocation } from "@tanstack/react-router";
+import { WifiOff } from "lucide-react";
+import { type RemoteInstallPaths, type RemoteSessionInfo, type RemoteSessionStatus, type RuntimeInfo } from "./api";
+import { ltr } from "./i18n";
+import { setLocale, useLocale } from "./locale";
+import { m } from "./paraglide/messages.js";
+import { mutDisconnectRemote, mutInstallRemote, mutReconnectRemote, mutStartRemoteHost, mutStopRemoteHost } from "./queries/settings";
+import { isLocale } from "./paraglide/runtime.js";
+import { setThemePreference } from "./theme";
+import { Button, Input, showAlert, Spinner } from "./components/ui";
+
+import { RemoteStopDialog } from "./components/RemoteStopDialog";
+import { ProgressBar } from "./components/ProgressBar";
+import { CommandTerminal, SshConnectTerminal, isComplete } from "./components/SshConnectTerminal";
+
+const REMOTE_FAVICON =
+  "data:image/svg+xml," +
+  encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="8" fill="#3b82f6"/><path d="M15.375 16.782v63.843a4 4 0 0 0 4 4h63.843c3.564 0 5.348-4.309 2.829-6.828L22.203 13.953c-2.52-2.52-6.828-.735-6.828 2.829" fill="#fff"/></svg>');
+
+const RuntimeContext = createContext<RuntimeInfo | null>(null);
+
+const usable = (status: RemoteSessionStatus) => status === "connected" || status === "updating";
+
+function workspaceKey(runtime: RuntimeInfo): string {
+  return runtime.kind === "local" ? "local" : `${runtime.session.id}:${runtime.session.installPaths?.database ?? ""}`;
+}
+
+interface RemoteConnection {
+  phase: "reconnecting" | "lost";
+  title: string;
+  detail: string | null;
+  retry: () => Promise<void>;
+}
+
+const RemoteConnectionContext = createContext<RemoteConnection | null>(null);
+
+/** Non-null while the remote link is down but the workspace stays usable; the composer disables itself. */
+export const useRemoteConnection = () => useContext(RemoteConnectionContext);
+
+/** A tab tucked behind the top edge of the composer box. */
+export function RemoteConnectionStrip() {
+  const connection = useRemoteConnection();
+  const [busy, setBusy] = useState(false);
+  if (!connection) return null;
+
+  async function retry() {
+    setBusy(true);
+    try {
+      await connection!.retry();
+    } catch (error) {
+      showAlert(error instanceof Error ? error.message : String(error), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const label = (
+    <>
+      <WifiOff size={14} className="shrink-0" aria-hidden="true" />
+      <span className="shrink-0 font-medium">{connection.title}</span>
+      {connection.detail && <span className="min-w-0 flex-1 truncate text-subtext">{connection.detail}</span>}
+    </>
+  );
+  const tab = "-mb-2 flex w-full items-center gap-2 rounded-t-lg border border-b-0 px-3 pt-1.5 pb-3.5 text-start text-sm";
+
+  if (connection.phase === "reconnecting") {
+    return <div role="status" className={`${tab} border-border bg-surface text-text`}>{label}</div>;
+  }
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void retry()}
+      className={`${tab} cursor-pointer border-accent-amber bg-accent-amber-subtle text-text disabled:cursor-default`}
+    >
+      {label}
+      <span className="ms-auto flex shrink-0 items-center gap-1.5 font-medium">
+        {busy && <Spinner />}
+        {m.app_retry()}
+      </span>
+    </button>
+  );
+}
+
+export function useRuntime(): RuntimeInfo {
+  const runtime = useContext(RuntimeContext);
+  if (!runtime) throw new Error("Runtime is not connected");
+  return runtime;
+}
+
+function setFavicon(remote: boolean) {
+  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (link) link.href = remote ? REMOTE_FAVICON : "/favicon.svg";
+}
+
+function hasStoredPreference(key: string) {
+  try {
+    return localStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function applyRemotePreferences(runtime: RuntimeInfo) {
+  if (runtime.kind !== "ssh") return;
+  const { theme, locale } = runtime.session.uiPreferences;
+  if (
+    !hasStoredPreference("orx:theme") &&
+    (theme === "light" || theme === "dark" || theme === "system")
+  ) {
+    setThemePreference(theme);
+  }
+  if (!hasStoredPreference("orx:locale") && locale && isLocale(locale)) {
+    setLocale(locale);
+  }
+}
+
+function needsInteractiveSsh(error: string) {
+  return error.includes("ssh ") && error.includes("failed");
+}
+
+function connectionPhase(session: RemoteSessionInfo, gatewayError: string | null): RemoteConnection["phase"] | null {
+  if (gatewayError !== null) return "lost";
+  if (session.status === "connecting" || session.status === "reconnecting" || session.status === "restarting") return "reconnecting";
+  const needsUser = session.repairCommand !== null ||
+    (session.error !== null && needsInteractiveSsh(session.error) && !session.canStartNewHost);
+  return session.status === "disconnected" && !needsUser ? "lost" : null;
+}
+
+function GatewayUnavailable({ host }: { host: string }) {
+  const { id: elementId } = useContext(WorkspaceDomContext);
+
+  return (
+    <div className="app flex h-full items-center justify-center bg-background p-6">
+      <section className="w-full max-w-2xl rounded-xl border border-border bg-background p-7 shadow-modal">
+        <h1 id={elementId("remote-setup-title")} className="m-0 text-2xl font-semibold text-text">
+          {m.remote_disconnected_title({ host: ltr(host) })}
+        </h1>
+        <p className="mt-2 mb-0 text-base text-text">{m.offline_banner_disconnected()}</p>
+        <p className="mt-2 mb-0 text-sm text-subtext">{m.remote_gateway_unavailable()}</p>
+      </section>
+    </div>
+  );
+}
+
+function RemoteSetup({
+  runtime,
+  overlay = false,
+  retriedInteractiveError,
+  setRetriedInteractiveError,
+}: {
+  runtime: Extract<RuntimeInfo, { kind: "ssh" }>;
+  overlay?: boolean;
+  retriedInteractiveError: string | null;
+  setRetriedInteractiveError: (error: string | null) => void;
+}) {
+  const { id: elementId } = useContext(WorkspaceDomContext);
+
+  const workspace = useWorkspace();
+  const { showCustomDialog } = workspace.dialogs;
+  const { getRemoteStopPreview } = workspace.api;
+
+  const { session } = runtime;
+  const [paths, setPaths] = useState<RemoteInstallPaths | null>(session.installPaths);
+  const [busy, setBusy] = useState(false);
+  const [repairTerminalOpen, setRepairTerminalOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => setPaths(session.installPaths), [
+    session.installPaths?.binary,
+    session.installPaths?.database,
+    session.installPaths?.cache,
+  ]);
+
+  const settle = { onSettled: () => setBusy(false) };
+
+  function install() {
+    if (!paths) return;
+    setBusy(true);
+    mutInstallRemote.runWithOptions(workspace, paths, settle);
+  }
+
+  function reconnect(afterInteractiveSsh = false) {
+    setRetriedInteractiveError(afterInteractiveSsh ? session.error : null);
+    setBusy(true);
+    mutReconnectRemote.runWithOptions(workspace, settle);
+  }
+
+  function disconnect() {
+    setBusy(true);
+    mutDisconnectRemote.runWithOptions(workspace, settle);
+  }
+
+  async function prepareStopHost() {
+    setBusy(true);
+    try {
+      const preview = await getRemoteStopPreview();
+      showCustomDialog({
+        component: RemoteStopDialog,
+        props: { host: session.host, preview, currentClientAttached: false },
+        onConfirm: () => mutStopRemoteHost.runAsHeadlessPromise(workspace, preview, {}),
+        onCancel: "close",
+      });
+    } catch (error) {
+      showAlert(error instanceof Error ? error.message : String(error), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startNewHost() {
+    setBusy(true);
+    mutStartRemoteHost.runWithOptions(workspace, settle);
+  }
+
+  const installing = session.status === "applying" || busy;
+  const needsInstall = session.status === "needsInstall";
+  const needsUpdate = session.status === "needsUpdate";
+  const showInstallPaths = paths && needsInstall;
+  const working = ["connecting", "applying", "reconnecting", "restarting"].includes(session.status);
+  const showSshTerminal = session.status === "disconnected" &&
+    session.error !== null &&
+    needsInteractiveSsh(session.error) &&
+    retriedInteractiveError !== session.error &&
+    !session.canStartNewHost;
+  const showRepair = session.status === "disconnected" && session.repairCommand !== null;
+  const title = needsInstall
+    ? m.remote_install_title()
+    : needsUpdate
+      ? m.remote_update_title()
+      : session.status === "applying"
+        ? m.remote_applying_title({ host: ltr(session.host) })
+        : session.status === "restarting"
+          ? m.remote_restarting_title({ host: ltr(session.host) })
+          : session.status === "reconnecting"
+          ? m.remote_reconnecting_title({ host: ltr(session.host) })
+          : session.status === "disconnected"
+            ? session.error
+              ? m.remote_failed_title({ host: ltr(session.host) })
+              : session.canStartNewHost
+                ? m.remote_host_stopped_title({ host: ltr(session.host) })
+                : m.remote_disconnected_title({ host: ltr(session.host) })
+            : m.remote_connecting_title({ host: ltr(session.host) });
+  const description = session.error ?? (session.canStartNewHost
+    ? m.remote_host_stopped_description()
+    : needsInstall
+      ? m.remote_not_installed_description({
+        user: ltr(session.user ?? ""),
+        host: ltr(session.host),
+      })
+      : needsUpdate
+        ? m.remote_update_description({ host: ltr(session.host) })
+        : session.status === "applying"
+          ? m.remote_applying_description()
+          : session.status === "restarting"
+            ? m.remote_restarting_description()
+            : session.status === "reconnecting"
+            ? m.remote_reconnecting_description()
+            : session.status === "disconnected"
+              ? m.remote_disconnected_description()
+              : m.remote_connecting_description());
+
+  return (
+    <>
+      <main className={overlay ? "w-full max-w-2xl" : "app flex h-full items-center justify-center bg-background p-6"}>
+        <section className="w-full max-w-2xl rounded-xl border border-border bg-background p-7 shadow-modal">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <h1 id={elementId("remote-setup-title")} className="m-0 text-2xl font-semibold text-text">
+                {title}
+              </h1>
+              {!showSshTerminal && (working
+                ? <div role="status"><ProgressBar label={description} /></div>
+                : <p className="mt-2 mb-0 text-base text-text">{description}</p>)}
+
+              {showRepair && (
+                <div className="mt-4">
+                  <code className="block break-all rounded-md border border-border bg-surface px-3 py-2 font-mono text-xs text-text" dir="ltr">
+                    {session.repairCommand}
+                  </code>
+                  <div className="mt-2 flex items-center gap-2">
+                    <Button
+                      variant="primary"
+                      size="small"
+                      onClick={() => setRepairTerminalOpen(true)}
+                    >
+                      {m.remote_repair_run()}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(session.repairCommand ?? "");
+                          setCopied(true);
+                          window.setTimeout(() => setCopied(false), 1500);
+                        } catch {
+                          setCopied(false);
+                          showAlert(m.file_tree_clipboard_unavailable(), "error");
+                        }
+                      }}
+                    >
+                      {copied ? m.remote_repair_copied() : m.remote_repair_copy()}
+                    </Button>
+                  </div>
+                  {repairTerminalOpen && (
+                    <CommandTerminal
+                      path="/_orx/ssh/repair"
+                      label={m.remote_repair_terminal()}
+                      command={session.repairCommand ?? undefined}
+                      frame="bare"
+                      palette="app"
+                      onComplete={(value) => {
+                        if (!isComplete(value)) return false;
+                        setRepairTerminalOpen(false);
+                        reconnect(true);
+                        return true;
+                      }}
+                      onError={(error) => {
+                        setRepairTerminalOpen(false);
+                        showAlert(error, "error");
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {showSshTerminal && (
+            <SshConnectTerminal
+              host={session.host}
+              backend="ssh"
+              path="/_orx/ssh/connect"
+              onComplete={() => reconnect(true)}
+            />
+          )}
+
+          {showInstallPaths && (
+            <div className="mt-6 grid gap-4 border-t border-border-variant pt-5">
+              <p className="m-0 text-sm text-subtext">{m.remote_install_location()}</p>
+              {([
+                ["binary", m.remote_install_binary()],
+                ["database", m.remote_install_database()],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="grid gap-1 text-sm font-medium text-subtext">
+                  {label}
+                  <Input
+                    value={paths[key]}
+                    onChange={(event) => setPaths({ ...paths, [key]: event.target.value })}
+                    disabled={installing}
+                    dir="ltr"
+                  />
+                </label>
+              ))}
+              {!session.error && (
+                <div className="flex justify-end pt-1">
+                  <Button variant="primary" disabled={installing} onClick={install}>
+                    {installing ? <><Spinner /> {m.remote_installing()}</> : needsUpdate ? m.remote_update() : m.settings_page_install()}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {needsUpdate && paths && (
+            <div className="mt-6 flex justify-end">
+              {!session.error && (
+                <Button variant="primary" disabled={installing} onClick={install}>
+                  {installing ? <><Spinner /> {m.remote_updating()}</> : m.remote_update()}
+                </Button>
+              )}
+            </div>
+          )}
+
+          {session.status === "disconnected" && (
+            <div className="mt-6 flex justify-end border-t border-border-variant pt-5">
+              {session.canStartNewHost ? (
+                <Button variant="primary" disabled={busy} onClick={startNewHost}>
+                  {busy ? <Spinner /> : null}
+                  {session.error ? m.remote_reconnect() : m.remote_start_new_host()}
+                </Button>
+              ) : (
+                <Button variant="primary" disabled={busy} onClick={() => reconnect()}>
+                  {busy ? <Spinner /> : null}
+                  {m.remote_reconnect()}
+                </Button>
+              )}
+            </div>
+          )}
+          {(session.status === "connecting" || session.status === "reconnecting" || session.status === "restarting") && (
+            <div className="mt-6 flex justify-end border-t border-border-variant pt-5">
+              <Button disabled={busy} onClick={disconnect}>
+                {m.remote_disconnect()}
+              </Button>
+            </div>
+          )}
+          {needsUpdate && session.error && (
+            <div className="mt-6 flex justify-end gap-2 border-t border-border-variant pt-5">
+              <Button disabled={busy} onClick={disconnect}>
+                {m.remote_disconnect()}
+              </Button>
+              {session.installPaths !== null && (
+                <Button variant="primary" disabled={busy} onClick={() => reconnect()}>
+                  {busy ? <Spinner /> : null}
+                  {m.remote_check_again()}
+                </Button>
+              )}
+
+              {session.installPaths === null && (
+                <Button variant="danger" disabled={busy} onClick={() => void prepareStopHost()}>
+                  {busy ? <Spinner /> : null}
+                  {m.remote_stop_host()}
+                </Button>
+              )}
+            </div>
+          )}
+          {needsInstall && session.error && (
+            <div className="mt-6 flex justify-end">
+              <Button variant="primary" disabled={busy} onClick={() => reconnect()}>
+                {busy ? <Spinner /> : null}
+                {m.remote_check_again()}
+              </Button>
+            </div>
+          )}
+        </section>
+      </main>
+    </>
+  );
+}
+
+function RemoteOverlay({ children }: { children: ReactNode }) {
+  const { id: elementId } = useContext(WorkspaceDomContext);
+
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => ref.current?.focus(), []);
+
+  return (
+    <div
+      ref={ref}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby={elementId("remote-setup-title")}
+      tabIndex={-1}
+      className="absolute inset-0 z-100 flex items-center justify-center bg-modal-backdrop p-6"
+    >
+      {children}
+    </div>
+  );
+}
+
+export function RuntimeRoot() {
+  const machines = useMachines();
+  const workspace = useWorkspace();
+  const { getRuntimeQuery, reportLocaleQuery } = workspace.queries;
+  const { replaceWorkspace } = workspace;
+
+  const locale = useLocale();
+  const launchPlaceholder = useLocation({ select: (location) => location.pathname === "/remote-launch" });
+  const everConnected = useRef(false);
+  const preferencesApplied = useRef(false);
+  const previousWorkspace = useRef<string | null>(null);
+  const [retriedInteractiveError, setRetriedInteractiveError] = useState<string | null>(null);
+
+  const runtimeQuery = useQuery({
+    ...getRuntimeQuery(),
+    enabled: !launchPlaceholder,
+    refetchInterval: (query) => query.state.status === "error" || query.state.data?.kind === "ssh" ? 2_000 : false,
+    refetchIntervalInBackground: true,
+  });
+  const runtime = runtimeQuery.data ?? null;
+  const error = runtimeQuery.error?.message ?? null;
+  useQuery({
+    ...reportLocaleQuery(locale),
+    enabled: !launchPlaceholder && (runtime?.kind === "local" ||
+      (runtime?.kind === "ssh" && usable(runtime.session.status))),
+  });
+  useEffect(() => {
+    if (launchPlaceholder) return;
+    const next = runtimeQuery.data;
+    if (!next) return;
+    const nextWorkspace = workspaceKey(next);
+    if (previousWorkspace.current !== null && previousWorkspace.current !== nextWorkspace && everConnected.current) {
+      replaceWorkspace();
+      return;
+    }
+    previousWorkspace.current = nextWorkspace;
+    if (next.kind === "ssh") {
+      if (!preferencesApplied.current) {
+        preferencesApplied.current = true;
+        applyRemotePreferences(next);
+      }
+      if (usable(next.session.status)) {
+        everConnected.current = true;
+        setRetriedInteractiveError(null);
+      }
+    }
+  }, [launchPlaceholder, runtimeQuery.data, runtimeQuery.error]);
+
+  useEffect(() => {
+    const remote = runtime?.kind === "ssh";
+    setFavicon(remote);
+    if (remote && !everConnected.current) {
+      document.title = "OpenResearch";
+    }
+  }, [runtime]);
+
+  if (launchPlaceholder) return <Outlet />;
+  if (!runtime) {
+    return (
+      <main className="app flex h-full items-center justify-center gap-3 bg-background text-base text-text">
+        {error
+          ? <><span>{error}</span><Button onClick={() => void runtimeQuery.refetch()}>{m.app_retry()}</Button>{machines.activeId !== "local" && <Button onClick={machines.selectLocal}>{m.projects_local()}</Button>}</>
+          : <Spinner />}
+      </main>
+    );
+  }
+  if (runtime.kind === "local") return <RuntimeContext value={runtime}><QueryEvents /><Outlet /></RuntimeContext>;
+  const keepWorkspace = everConnected.current &&
+    workspace.queryClient.getQueryData(workspace.queries.listProjectsQuery().queryKey) !== undefined &&
+    workspace.queryClient.getQueryData(workspace.queries.getUiStateQuery().queryKey) !== undefined;
+  if (!keepWorkspace && (!usable(runtime.session.status) || error !== null)) {
+    return error
+      ? <><GatewayUnavailable host={runtime.session.host} /><WorkspaceConnection runtime={runtime} corner /></>
+      : <><RemoteSetup
+        runtime={runtime}
+        retriedInteractiveError={retriedInteractiveError}
+        setRetriedInteractiveError={setRetriedInteractiveError}
+      /><WorkspaceConnection runtime={runtime} corner /></>;
+  }
+  const { session } = runtime;
+  const phase = connectionPhase(session, error);
+  const showOverlay = phase === null && !usable(session.status);
+  const connection: RemoteConnection | null = phase && {
+    phase,
+    title: phase === "lost"
+      ? m.remote_disconnected_title({ host: ltr(session.host) })
+      : m.remote_reconnecting_title({ host: ltr(session.host) }),
+    detail: phase === "lost" ? error ?? session.error : null,
+    retry: async () => {
+      if (error !== null) await runtimeQuery.refetch();
+      else if (session.canStartNewHost) await mutStartRemoteHost.runAsHeadlessPromise(workspace, {});
+      else await mutReconnectRemote.runAsHeadlessPromise(workspace, {});
+    },
+  };
+  return (
+    <div className="relative h-full">
+      <div className="h-full" inert={showOverlay}>
+        <RuntimeContext value={runtime}>
+          <QueryEvents />
+          <RemoteConnectionContext value={connection}><Outlet /></RemoteConnectionContext>
+        </RuntimeContext>
+      </div>
+      {showOverlay && (
+        <RemoteOverlay>
+          <RemoteSetup
+            runtime={runtime}
+            overlay
+            retriedInteractiveError={retriedInteractiveError}
+            setRetriedInteractiveError={setRetriedInteractiveError}
+          />
+          <WorkspaceConnection runtime={runtime} corner />
+        </RemoteOverlay>
+      )}
+    </div>
+  );
+}

@@ -41,7 +41,7 @@
       "excludePaths": [
         "examples/*.html",
         "package-lock.json",
-        "modules/code-analysis"
+        "modules/*/test"
       ]
     },
     {

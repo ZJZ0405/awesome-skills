@@ -84,18 +84,6 @@
       "commit": "c6ae86c742705fd968b13c79db1a8518a84089d4",
       "path": "skills/nature-shared"
     },
-    "openresearch": {
-      "source": "https://github.com/alphaXiv/OpenResearch/tree/e9b80a661ef260729816b3e2675f2143f64ffa34/agent-skills",
-      "license": "MIT",
-      "commit": "e9b80a661ef260729816b3e2675f2143f64ffa34",
-      "path": "agent-skills",
-      "importedAt": "2026-11-30",
-      "modifications": [
-        "bundled agent-skills/ under the umbrella skill openresearch",
-        "copied the upstream root SKILL.md to references/openresearch-cli.md",
-        "wrote a top-level SKILL.md; omitted the Rust app, desktop assets and .agents/skills development skills"
-      ]
-    },
     "results-analysis": {
       "source": "https://github.com/galaxy-dawn/claude-scholar/tree/d394fb599ed9e6ea2212a9e6daa864345fe97a26/skills/results-analysis",
       "license": "MIT",
@@ -158,18 +146,6 @@
       "upstream": "anthropic",
       "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
       "path": "skills/webapp-testing"
-    },
-    "who-ate-my-flops": {
-      "source": "https://github.com/OpenPerfAgent/who-ate-my-flops/tree/20577a5af7c9be58cbca61a131222f781b8745a7",
-      "license": "Apache-2.0",
-      "commit": "20577a5af7c9be58cbca61a131222f781b8745a7",
-      "path": ".",
-      "importedAt": "2026-11-30",
-      "modifications": [
-        "bundled skills/, template/ and tools/ under the umbrella skill who-ate-my-flops",
-        "wrote a top-level SKILL.md because upstream has no root skill",
-        "omitted assets/ (8.8 MB demo video and images) and plugin marketplace manifests"
-      ]
     }
   }
 }

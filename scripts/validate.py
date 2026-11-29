@@ -33,6 +33,13 @@ LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\)")
 CODE_SPAN_RE = re.compile(r"`+[^`]*`+")
 INTERNAL_PREFIXES = ("references/", "scripts/", "assets/", "./references/", "./scripts/", "./assets/")
 
+DEFAULT_SKILL_SIZE_LIMIT = 10 * 1024 * 1024
+# Self-contained upstream payloads that are intentionally vendored whole. The
+# sync hard cap is 25 MB (MAX_SKILL_BYTES); keep these allowances at or below it.
+SKILL_SIZE_LIMITS = {
+    "archify": 25 * 1024 * 1024,
+}
+
 
 def strip_code(text):
     """Drop fenced blocks and inline code so examples are not checked as links."""
@@ -131,8 +138,12 @@ def check_hygiene(skill):
                 total += item.stat().st_size
             except OSError:
                 pass
-    if total > 10 * 1024 * 1024:
-        warnings.append("skill folder is %.1f MB; move heavy assets elsewhere" % (total / 1048576.0))
+    limit = SKILL_SIZE_LIMITS.get(skill.name, DEFAULT_SKILL_SIZE_LIMIT)
+    if total > limit:
+        warnings.append(
+            "skill folder is %.1f MB; move heavy assets elsewhere"
+            % (total / 1048576.0)
+        )
 
     for name, kind in ((".git", "error"), ("node_modules", "error"), (".DS_Store", "warning"), ("__pycache__", "warning")):
         if (skill.path / name).exists():

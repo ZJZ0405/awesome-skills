@@ -10,10 +10,13 @@
 - **可审计** — 安装清单、上游 lock、备份目录、`--dry-run`、`doctor`；绝不静默覆盖别人的文件。
 - **可搬运** — `scripts/pack.sh` 生成带 SHA-256 的 tar.gz，U 盘/内网拷贝后直接安装。
 
-仓库目前带 19 个技能：2 个原创示例（`handoff`、`shell-review`）+ 17 个收录技能，
-覆盖画图、论文阅读、实验分析、PyTorch 调优、研究流程、前端、MCP、测试等。第三方
-技能由白名单和 lock 同步（见 [docs/upstreams.md](docs/upstreams.md)），手工收录的
-技能在 [sources.json](sources.json) 记录来源。
+仓库目前带 17 个技能：2 个原创示例（`handoff`、`shell-review`）+ 15 个收录技能，
+覆盖画图、论文阅读、实验分析、前端、MCP、测试等。第三方技能由白名单和 lock 同步
+（见 [docs/upstreams.md](docs/upstreams.md)），手工收录的技能在
+[sources.json](sources.json) 记录来源。
+
+`vendor/` 下另外完整收录了两个上游源码包（`who-ate-my-flops`、`OpenResearch`），
+它们不经过 skills 安装器，按各自仓库的安装流程使用。
 
 ## 30 秒上手
 
@@ -24,16 +27,16 @@ git clone git@github.com:ZJZ0405/awesome-skills.git
 # 没有 SSH key 时：git clone https://github.com/ZJZ0405/awesome-skills.git
 cd awesome-skills
 ./scripts/pack.sh
-# dist/awesome-skills-0.3.0.tar.gz
-# dist/awesome-skills-0.3.0.tar.gz.sha256
+# dist/awesome-skills-0.4.0.tar.gz
+# dist/awesome-skills-0.4.0.tar.gz.sha256
 ```
 
 把这两个文件拷到离线机器，然后：
 
 ```sh
-shasum -a 256 -c awesome-skills-0.3.0.tar.gz.sha256   # Linux 用 sha256sum -c
-tar xzf awesome-skills-0.3.0.tar.gz
-cd awesome-skills-0.3.0
+shasum -a 256 -c awesome-skills-0.4.0.tar.gz.sha256   # Linux 用 sha256sum -c
+tar xzf awesome-skills-0.4.0.tar.gz
+cd awesome-skills-0.4.0
 ./install.sh --tool auto
 ```
 
@@ -137,7 +140,6 @@ Copilot、OpenCode、Cline、Windsurf、Zed、Amp、Kimi Code CLI、Warp、DSH �
 | [`mcp-builder`](skills/mcp-builder/) | Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use… | Apache-2.0 |
 | [`nature-reader`](skills/nature-reader/) | Create source-grounded Chinese-English paper readers with aligned text, figures, tables, and equations. Use for 全文翻译、中英文对照、论文精读 or source-linked questions… | Apache-2.0 |
 | [`nature-shared`](skills/nature-shared/) | Internal shared-reference support package for installed Nature Skills, including nature-writing, nature-polishing, nature-response, nature-reader, and… | Apache-2.0 |
-| [`openresearch`](skills/openresearch/) | Run local-first research workflows with the OpenResearch (orx) harness: create projects and experiment trees, launch and supervise compute, inspect logs and… | MIT |
 | [`results-analysis`](skills/results-analysis/) | This skill should be used when the user asks to "analyze experimental results", "run strict statistical analysis", "compare model performance", "generate… | MIT |
 | [`results-report`](skills/results-report/) | This skill should be used when the user asks to "write an experiment report", "summarize experimental results", "do experiment retrospection", "write a… | MIT |
 | [`shell-review`](skills/shell-review/) | Review shell scripts for destructive commands, quoting and portability bugs, and offline-install safety before running or shipping them. Use when the user… | MIT |
@@ -145,8 +147,20 @@ Copilot、OpenCode、Cline、Windsurf、Zed、Amp、Kimi Code CLI、Warp、DSH �
 | [`statistical-analysis`](skills/statistical-analysis/) | Guided statistical analysis for research data - test selection, assumption checking, effect sizes, power analysis, Bayesian alternatives, and APA-formatted… | MIT |
 | [`status-report`](skills/status-report/) | Generate a status report with KPIs, risks, and action items. Use when writing a weekly or monthly update for leadership, summarizing project health with… | Apache-2.0 |
 | [`webapp-testing`](skills/webapp-testing/) | Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing… | Apache-2.0 |
-| [`who-ate-my-flops`](skills/who-ate-my-flops/) | Diagnose and optimize end-to-end PyTorch training or inference performance with a measured, correctness-gated workflow. Use when a PyTorch job is slow, the… | Apache-2.0 |
 <!-- catalog:end -->
+
+## Vendored 源码包（不通过 skills 安装器）
+
+`vendor/` 完整收录两个上游仓库的工作树，包括源码、插件清单、文档和许可证。
+`install.sh` 和 `bin/awesome-skills` 不安装它们；`scripts/pack.sh` 会一并打进离线包。
+
+| 包 | 内容 | 安装方式 |
+| --- | --- | --- |
+| [`who-ate-my-flops`](vendor/who-ate-my-flops/) | PyTorch 性能插件：9 个 skills、模板、工具、插件清单、演示资源 | Claude Code / Codex 插件市场，指向本目录 |
+| [`OpenResearch`](vendor/OpenResearch/) | 研究 harness 完整源码：Rust workspace、UI、agent skills、文档 | 上游桌面应用 / `orx` CLI，或从源码构建 |
+
+具体命令和版本/提交记录见 [vendor/README.md](vendor/README.md) 与
+[vendor/sources.json](vendor/sources.json)。
 
 ## 目录结构
 
@@ -164,6 +178,9 @@ awesome-skills/
 │       ├── SKILL.md           # 必需：YAML frontmatter + 指令
 │       ├── references/        # 可选：按需加载的细节
 │       └── scripts/           # 可选：可执行辅助脚本
+├── vendor/                    # 完整上游源码包（安装器不处理）
+│   ├── who-ate-my-flops/
+│   └── OpenResearch/
 ├── upstreams.json             # 上游技能白名单
 ├── upstreams.lock.json        # 上游 commit + 每个文件的 SHA-256
 ├── scripts/
@@ -261,8 +278,8 @@ git pull && ./install.sh --tool auto
 - 支持 macOS、Linux、WSL、Git Bash。Git Bash/MSYS 下会自动改用 `--copy`。
 - 文件系统不支持软链时，先 `./bin/awesome-skills doctor` 看提示，再用 `--copy`。
 - 校验包完整性：
-  - Linux：`sha256sum -c awesome-skills-0.3.0.tar.gz.sha256`
-  - macOS：`shasum -a 256 -c awesome-skills-0.3.0.tar.gz.sha256`
+  - Linux：`sha256sum -c awesome-skills-0.4.0.tar.gz.sha256`
+  - macOS：`shasum -a 256 -c awesome-skills-0.4.0.tar.gz.sha256`
 - 没有 Python 也能安装；Python 3 只在**维护仓库**（校验/生成目录/导入）和**可选的
   Python 安装器**（`installer/`）时需要。
 

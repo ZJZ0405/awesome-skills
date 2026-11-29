@@ -1,0 +1,34 @@
+/target
+/windows/launcher/target
+# Built macOS .app bundle (scripts/build-macos-app.sh output).
+/dist
+*.log
+.DS_Store
+Claude.local.md
+
+# Local git worktrees (created under .claude/worktrees/ for per-task work) must
+# never be committed — they get recorded as orphan gitlinks with no .gitmodules
+# entry, which breaks `git checkout --recurse-submodules` in CI.
+.claude/worktrees/
+
+# Repo skills live in .agents/skills; `pnpm install` in ui/ links Claude Code's copy.
+.claude/skills
+.cursor/skills/
+
+# Stray SQLite store if the binary is ever run from the repo root
+/orx.db
+/orx.db-wal
+/orx.db-shm
+
+# This repo uses pnpm; ignore an accidental npm lockfile
+ui/package-lock.json
+
+# Per-worktree dev data, binaries, and states (dev.ts).
+/.dev/
+/.shots/
+
+# e2e harness dependencies and outputs.
+/e2e/node_modules/
+/e2e/.out/
+/e2e/playwright-report/
+/e2e/test-results/

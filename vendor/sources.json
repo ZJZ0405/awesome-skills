@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "vendored": {
+    "who-ate-my-flops": {
+      "repo": "OpenPerfAgent/who-ate-my-flops",
+      "commit": "20577a5af7c9be58cbca61a131222f781b8745a7",
+      "version": "0.1.0",
+      "license": "Apache-2.0",
+      "path": "vendor/who-ate-my-flops",
+      "install": "upstream Claude Code / Codex plugin marketplace"
+    },
+    "OpenResearch": {
+      "repo": "alphaXiv/OpenResearch",
+      "commit": "e9b80a661ef260729816b3e2675f2143f64ffa34",
+      "version": "0.2.30",
+      "license": "MIT",
+      "path": "vendor/OpenResearch",
+      "install": "upstream desktop app / CLI, or build from source"
+    }
+  }
+}

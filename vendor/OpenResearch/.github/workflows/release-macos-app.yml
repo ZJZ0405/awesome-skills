@@ -1,0 +1,203 @@
+# Attaches the signed, notarized OpenResearch.app (as a DMG) to a GitHub Release.
+#
+# Two triggers:
+#  - workflow_run: fires when the "Release" workflow (release.yml) completes —
+#    the automatic path. IMPORTANT: GitHub suppresses workflow_run when the
+#    upstream run was authored by GITHUB_TOKEN (its anti-recursion rule), so
+#    release.yml must be dispatched by a PAT (see release-on-bump.yml) for this
+#    to fire on a real release. We only proceed for a successful dispatch and
+#    resolve the released tag from its source artifact.
+#  - workflow_dispatch: manually re-attach the DMG for a given tag — the recovery
+#    path, and how a release cut before this pipeline worked gets its DMG.
+#
+# Signing secrets live in the `release-signing` environment (not repo secrets),
+# so only the reviewed, environment-gated `macos-app` job can read them. The
+# cheap gate keys on the non-secret repo variable MACOS_SIGNING_ENABLED and never
+# touches the certificate. Third-party actions are pinned to commit SHAs so a
+# moved tag can't inject code into the job that holds the cert. See
+# macos/DISTRIBUTION.md for setup.
+
+name: Attach macOS app to release
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] Release has no PR trigger and `check` admits only dispatched runs
+    workflows: ["Release"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the macOS app to (e.g. v0.1.99)
+        required: true
+        type: string
+
+permissions:
+  actions: read # resolve the upstream release source artifact
+  contents: read
+
+concurrency:
+  group: release-macos-app
+  cancel-in-progress: false
+
+jobs:
+  # Cheap ubuntu gate: only proceed for signing-enabled runs that map to a real
+  # release — an automatic workflow_run from a successful workflow_dispatch
+  # Release, or a manual workflow_dispatch of this workflow. Keys on the
+  # non-secret MACOS_SIGNING_ENABLED variable and confirms the release exists, so
+  # a macOS runner (billed 10x) never boots otherwise and no secret is read here.
+  check:
+    if: ${{ vars.MACOS_SIGNING_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch')) }}
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.gate.outputs.ok }}
+      tag: ${{ steps.gate.outputs.tag }}
+      source-sha: ${{ steps.gate.outputs.sha }}
+      release-run-id: ${{ steps.gate.outputs.release-run-id }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: gate
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          RELEASE_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          # The upstream workflow revision can differ from its released source.
+          if [ -n "$INPUT_TAG" ]; then
+            tag="$INPUT_TAG"
+          else
+            gh run download "$RELEASE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name release-source --dir "$RUNNER_TEMP/release-source"
+            tag=$(jq -er .tag "$RUNNER_TEMP/release-source/release-source.json")
+            expected_sha=$(jq -er .sha "$RUNNER_TEMP/release-source/release-source.json")
+          fi
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::No release $tag found — nothing to attach."
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git fetch origin "refs/tags/$tag:refs/tags/$tag"
+          sha=$(git rev-parse "refs/tags/$tag^{commit}")
+          git merge-base --is-ancestor "$sha" origin/main
+          if [ -n "${expected_sha:-}" ]; then test "$sha" = "$expected_sha"; fi
+          version=$(git show "$sha:Cargo.toml" | grep -m1 '^version = ' | sed -E 's/version = "(.*)"/\1/')
+          test "$tag" = "v$version"
+          if [ -z "$RELEASE_RUN_ID" ] && { git cat-file -e "$sha:scripts/build-host.mjs" 2>/dev/null || ! git cat-file -e "$sha:ui/dist/index.html" 2>/dev/null; }; then
+            RELEASE_RUN_ID=$(bash scripts/find-release-run.sh "$tag" "$sha")
+          fi
+          {
+            echo "ok=true"
+            echo "tag=$tag"
+            echo "sha=$sha"
+            echo "release-run-id=$RELEASE_RUN_ID"
+          } >> "$GITHUB_OUTPUT"
+
+  macos-app:
+    needs: check
+    if: ${{ needs.check.outputs.ok == 'true' }}
+    runs-on: macos-latest
+    timeout-minutes: 45 # bound the 10x-billed runner (build + notarize + Finder styling)
+    # The cert-using job. Secrets come from this environment; add required
+    # reviewers to it (Settings → Environments) so the Developer ID certificate
+    # is never used without a human approving the run — even if an unwanted change
+    # reaches main. Restrict its deployment branches to main. See DISTRIBUTION.md.
+    environment: release-signing
+    permissions:
+      actions: read # download the UI the Release run built
+      contents: write # upload release assets
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.check.outputs.source-sha }}
+
+      - name: Remove checked-in UI
+        if: needs.check.outputs.release-run-id != ''
+        run: rm -rf ui/dist
+      - name: Download release UI
+        if: needs.check.outputs.release-run-id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-ui
+          path: ui/dist
+          run-id: ${{ needs.check.outputs.release-run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Download release hosts
+        if: needs.check.outputs.release-run-id != '' && hashFiles('scripts/build-host.mjs') != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-host
+          path: target/host-binaries
+          run-id: ${{ needs.check.outputs.release-run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Take signing action from the workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.workflow_sha }}
+          path: signing-workflow
+          sparse-checkout: .github/actions/macos-signing
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Add Rust targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - uses: ./signing-workflow/.github/actions/macos-signing
+        with:
+          cert-p12-base64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          cert-password: ${{ secrets.MACOS_CERT_PASSWORD }}
+          notary-apple-id: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+          notary-team-id: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+          notary-password: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+
+      - name: Build universal app
+        env:
+          ORX_EMBED_HOST_DIR: ${{ github.workspace }}/target/host-binaries
+        run: ORX_OFFICIAL_RELEASE_BUILD=1 ORX_APP_UNIVERSAL=1 bash scripts/build-macos-app.sh
+
+      - name: Verify bundled production channel
+        env:
+          ORX_TELEMETRY_ENV: "off"
+        run: test "$(dist/OpenResearch.app/Contents/MacOS/OpenResearch version --build-channel)" = production
+
+      - name: Sign, notarize, and package the DMG
+        env:
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          MACOS_NOTARY_PROFILE: orx-notary
+        run: bash scripts/package-macos-app.sh
+
+      # macos-app.json is what the app's self-updater reads; it is the proof that
+      # this release's app build exists, so it must never be published without —
+      # or ahead of — the DMG it describes. On a re-run the old manifest is
+      # deleted first, so no window has a stale digest against the new DMG.
+      # See macos/DISTRIBUTION.md.
+      - name: Upload the DMG and its manifest to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release delete-asset "$TAG" macos-app.json --yes 2>/dev/null || true
+          gh release upload "$TAG" dist/OpenResearch.dmg --clobber
+          jq -n \
+            --arg version "${TAG#v}" \
+            --arg tag "$TAG" \
+            --arg asset OpenResearch.dmg \
+            --arg sha256 "$(shasum -a 256 dist/OpenResearch.dmg | cut -d' ' -f1)" \
+            '$ARGS.named' > dist/macos-app.json
+          cat dist/macos-app.json
+          gh release upload "$TAG" dist/macos-app.json --clobber
+
+  refresh-downloads:
+    needs: [check, macos-app]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-downloads.yml
+    with:
+      tag: ${{ needs.check.outputs.tag }}

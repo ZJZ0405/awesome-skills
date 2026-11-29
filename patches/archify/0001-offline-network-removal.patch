@@ -1,38 +1,17 @@
 diff --git a/SKILL.md b/SKILL.md
-index fe65809..6ebc0da 100644
+index fe65809..a6c9e54 100644
 --- a/SKILL.md
 +++ b/SKILL.md
-@@ -1,6 +1,6 @@
- ---
- name: archify
--description: "Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML with dark/light themes, motion and image/SVG/WebM export. Accept requirements or Mermaid; inspect repository evidence for code-backed diagrams. Also investigate local repository architecture health, coupling and refactoring scope with source-backed Code Analysis. Use when visualizing systems, API calls, pipelines, schemas, histories, timings, or everyday steps, parts, relationships and states. Also turn an answer into a one-page explainer, with the conclusion first, structured panels, native diagrams and charts, when the user asks for a page, an explainer or an answer to share (做成一页, 用页面讲), and by default unasked for a complex flow, diagnosis, comparison or test report; an [archify explainer: on-demand] rules line limits pages to requests. Optionally add a guided story and video export to an existing native diagram. Not for dashboards."
-+description: "Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML with dark/light themes, motion and image/SVG/WebM export. Accept requirements or Mermaid; inspect repository evidence for code-backed diagrams. Use when visualizing systems, API calls, pipelines, schemas, histories, timings, or everyday steps, parts, relationships and states. Also turn an answer into a one-page explainer, with the conclusion first, structured panels, native diagrams and charts, when the user asks for a page, an explainer or an answer to share (做成一页, 用页面讲), and by default unasked for a complex flow, diagnosis, comparison or test report; an [archify explainer: on-demand] rules line limits pages to requests. Optionally add a guided story and video export to an existing native diagram. Not for dashboards."
- license: Apache-2.0
- metadata:
-   version: "3.3"
-@@ -9,7 +9,7 @@ metadata:
- 
- # Archify
- 
--Create checked HTML as a native diagram, explainer, story, or standalone Code Analysis workbench.
-+Create checked HTML as a native diagram, explainer, or story.
- 
- Run commands from your working directory. Unless the user names another location, give each new artifact request its own folder `.archify/<type>-<slug>-<YYYYMMDD-HHMMSS>/` there (local time, chosen once): keep the candidate and `<slug>.html` in it and reuse it for repairs. Native diagrams use `candidate.json` with `meta.output` relative to the working directory; explainers may use `candidate.archify.md` and a portable output filename. A later request gets a new folder. Replace `bin/archify.mjs` in every command with the installed package's absolute path, or its path relative to your working directory; CLI input and output paths resolve from that directory.
- 
-@@ -17,10 +17,9 @@ For a native diagram of a real codebase, read [Repository authoring](references/
- 
- ## Choose the artifact
- 
--- For drawing a system, flow, schema or history, use a native diagram and the Type router. Deliver the requested diagram through `finalize`; code analysis is a separate mode.
--- For local repository architecture health, module coupling, cycles, layer violations, large files, complexity hotspots or refactoring orientation, use Code Analysis below; the agent handles commands and no architecture JSON is required.
-+- For drawing a system, flow, schema or history, use a native diagram and the Type router. Deliver the requested diagram through `finalize`.
+@@ -20,7 +20,7 @@ For a native diagram of a real codebase, read [Repository authoring](references/
+ - For drawing a system, flow, schema or history, use a native diagram and the Type router. Deliver the requested diagram through `finalize`; code analysis is a separate mode.
+ - For local repository architecture health, module coupling, cycles, layer violations, large files, complexity hotspots or refactoring orientation, use Code Analysis below; the agent handles commands and no architecture JSON is required.
  - For a guided walkthrough, animated/static dual-theme SVG, interactive stage player, or 1080p MP4/WebM video over one or more native diagrams, read [Story authoring](references/story-authoring.md). Use `story draft`/`attach` to add playback to a native Viewer, or `story validate`/`svg`/`stage`/`video` for declarative component choreography.
 -- Only when the user explicitly asks to explain or visualize a pull request, a branch change or a `git diff`, or to attach change diagrams to a PR, or names the companion skill `archify-pr` when installed, read [PR review authoring](references/pr-review.md) first: it covers the three-dot diff, change-marked merged-superset views and the `pr validate` / `pr build` / `pr attach` loop.
 +- Only when the user explicitly asks to explain or visualize a pull request, a branch change or a `git diff`, read [PR review authoring](references/pr-review.md) first: it covers the three-dot diff and change-marked merged-superset views. The offline build runs preflight, validation and building locally and does not contact GitHub or GitLab.
  - Use `explainer` when the user asks for the answer as a page: a page, one page, an explainer, something to share (“做成一页”, “用页面讲”, “answer with a page”).
  - Explainer mode is `proactive` by default. A rules line `[archify explainer: <mode>]` in context selects another; an instruction in the conversation overrides it for that conversation.
    - `proactive` (default, no line needed): also make a page, unasked, when the answer is a complex flow or process, a diagnosis or troubleshooting result, an option comparison, trade-off or decision, a test or review report, or a plan, and needs a table, steps or several sections to be read well.
-@@ -34,14 +33,12 @@ For a native diagram of a real codebase, read [Repository authoring](references/
+@@ -34,14 +34,12 @@ For a native diagram of a real codebase, read [Repository authoring](references/
  
  When the user supplies a frozen candidate, run `finalize` first as one CLI invocation. Its passing receipt completes the automated gates; follow any visual review recommendation under Delivery before claiming visual quality. For repair, follow step 5.
  
@@ -48,12 +27,7 @@ index fe65809..6ebc0da 100644
  3. Once the requested scope and, for a real codebase, [source evidence](references/repository-authoring.md) are covered, write the complete candidate directly without planning coordinates in prose. Choose Architecture abstraction and connected placement using Authoring defaults before coordinates: show the main user journey and necessary branches, preserve control roles and behavior-changing conditions, and leave enough room for actual relationship labels. No node, relationship, source, view, card, or boundary count is a target or ceiling. Use automatic routes first; add explicit routing only for necessary branch, return, supplied geometry, or measured repair. Set `meta.quality_profile` to `"showcase"` unless the user requests dense `standard`. For a grid ERD with automatic canvas, placement and routing, omit `layout.entityW` and entity `width` to fit fields. With a fixed view box, pinned table or manual route, size wide tables explicitly. For ERD, use a table-first layout: show every physical column in `entities[].attributes`, keep its SQL type and source comment, state every key role a column carries (`key` takes a role or a list, so a junction column is `["pk", "fk"]`, and every `fk` column also needs `references` like `"orders.id"`), and never move columns into cards as a substitute for the table. Classify tables into functional domains before placement, give each domain a concise `tag`, and place its members in one solid rectangle of grid cells — a single row, a single column, or a filled rectangular block, not an L or diagonal. A tagged table always needs `row`/`col`, because absolute coordinates have no grid cells and a domain whose tables do not fill one rectangle cannot be drawn as a band: the renderer reports `erd/domain-not-drawn` instead of publishing a diagram that cannot name the domain. A multi-domain schema reads best as one domain per column — each `tag` a vertical run — because the reader scales a wide canvas up to the reader width and shrinks a tall one until the page fits, so the wide arrangement is the one that stays complete and legible inside a laptop viewport. A schema-first ERD over roughly 8 tables or 50 fields is itself a dense map: author its first complete-field pass at `standard` and upgrade only once the layout still reads.
  4. Once the complete first candidate is written, run `finalize` directly. Its first gate is showcase validation; successful first drafts need no separate pre-validation. Keep the candidate unchanged while the command runs:
  
-@@ -51,14 +48,10 @@ Use this path for ordinary generation. Read branch references only when their st
- 
-    For a repository-backed candidate, include evidence on the first draft and use the complete first command: `node bin/archify.mjs finalize <type> <candidate.json> <output.html> --repo-root <repo-root> --quality showcase --json`. Pass the `--quality` that matches `meta.quality_profile`, such as `standard` for a dense first ERD pass.
- 
--   A passing receipt proves the included `validate`, `deliver`, strict `check`, and real-browser `browser-check` gates passed. Use its compact summary; run standalone commands only for a separate request or focused failure diagnosis. After a passing Architecture finalize with `codeAnalysisOffer`, end the delivery summary with the [Architecture Diagnosis section](references/delivery-contract.md#architecture-diagnosis-offer) in the user's language, once per repository in the task. Skip it if the user already asked for or declined analysis. Wait for yes before running the offered command.
-+   A passing receipt proves the included `validate`, `deliver`, strict `check`, and real-browser `browser-check` gates passed. Use its compact summary; run standalone commands only for a separate request or focused failure diagnosis.
+@@ -55,10 +53,6 @@ Use this path for ordinary generation. Read branch references only when their st
  
  5. A non-zero exit is never success. Read compact stdout or `evidence.summaryReceipt`, then [repair the failed gate](references/delivery-contract.md#failed-finalize-and-candidate-repair), including its repair limit. Preserve requested meaning and source evidence. For several tangled Architecture routes, read [Architecture layout repair](references/architecture-layout-repair.md); for measured field or geometry failures, read [Authoring contract](references/authoring-contract.md). Edit the connected neighborhood and rerun the complete `finalize` command from step 4. Once a run has reached `browser-check`, the output path owns that evidence: give every later run its own `--out-dir <folder>/review-<n>`.
  
@@ -64,18 +38,7 @@ index fe65809..6ebc0da 100644
  Before the first candidate, use the authoring references and relevant repository source, not Archify implementation or tests. Inspect Archify implementation if diagnostics remain unactionable after focused repairs.
  
  ## Type router
-@@ -112,10 +105,6 @@ For workflow viewport overflow, read [Workflow viewport repair](references/autho
- 
- When reporting verification details, distinguish artifact checks, browser evidence, captures, and actual perceptual review. For an explicitly requested immediate preview or active desktop loop, see [Optional opening](references/delivery-contract.md#optional-opening).
- 
--## Code Analysis (local repository architecture)
--
--For a repository investigation, run `node bin/archify.mjs code-analysis prepare <repo-root> --out <analysis-dir> [--locale zh-CN|en] [--language ts|py|java|go|rust]`. Use `--locale zh-CN` for Chinese conversations. It creates `analysis/repo.analysis.html` with a source-backed workbench, interactive Atlas and captured AI tasks, then exits. No architecture JSON or diagram authoring is needed. Normal diagram requests end with their `finalize` delivery; analysis runs when the user requests investigation. Add `--ir <architecture.json>` only when a relevant diagram already exists or the user also wants authored architecture boundaries aligned with code evidence. This keeps the existing architecture/Atlas views and checked source mapping. Read [Code Analysis entry and investigation](modules/code-analysis/docs/USAGE.md#agent-entry-and-investigation) for adapter prerequisites, headless checks, interactive re-analysis and coverage limits. Deliver the analysis HTML with one or two scoped observations and its task-copy controls, or continue investigating in this conversation. Users need no maintenance objective or CLI knowledge. Analysis describes the working tree, including uncommitted source; keep authored commit evidence separate. Verify source before editing, make a scoped improvement or explain why to retain the structure, then rerun analysis and project tests. Report measured preparation time and tool gaps, preserve any separately delivered diagram on failure, and avoid claims that static or missing findings prove runtime failure or a fix.
--
- ## Optional viewer capabilities
- 
- Architecture, Workflow, Sequence, Dataflow and Lifecycle nodes may carry optional plain-text `explanation` (1–1200 characters). The focused Semantic Passport offers Explain; prose stays outside canonical SVG and visual exports. Omit the field when the existing label, sublabel and sources are sufficient.
-@@ -153,8 +142,8 @@ Reply in the user's language, as briefly as the result allows; the diagram carri
+@@ -153,8 +147,8 @@ Reply in the user's language, as briefly as the result allows; the diagram carri
  - State anything that changes how the diagram should be read: the abstraction level or deliberately omitted parts when a reader might expect them, illustrative rather than measured values, missing source evidence, or requested content dropped or merged during repair.
  - For several diagrams, report completion once with a link to an existing overview or compact per-diagram links, not a directory path.
  
@@ -87,30 +50,27 @@ index fe65809..6ebc0da 100644
 -For an explainer, the reply must read well without opening the page: the conclusion in one to three lines with the key cause, numbers or recommendation, then, as the very last line, a Markdown link with a descriptive title in the user's language, such as `[查看测试报告](/abs/path/test-report.html)` or `[Open the test report](...)`. Use the absolute path, wrapped in `<...>` when it contains spaces, not `file://`; put any update notice before it. Never offer a directory, terminal log or auto-open (`--open`) instead of the link. When `finalize explainer` fails or the renderer is unavailable, answer in text, say in one line that the page was not produced, and give no page link. Mention gates only when one failed or writing warnings remain; do not paste the draft.
 +For an explainer, the reply must read well without opening the page: the conclusion in one to three lines with the key cause, numbers or recommendation, then, as the very last line, a Markdown link with a descriptive title in the user's language, such as `[查看测试报告](/abs/path/test-report.html)` or `[Open the test report](...)`. Use the absolute path, wrapped in `<...>` when it contains spaces, not `file://`; Never offer a directory, terminal log or auto-open (`--open`) instead of the link. When `finalize explainer` fails or the renderer is unavailable, answer in text, say in one line that the page was not produced, and give no page link. Mention gates only when one failed or writing warnings remain; do not paste the draft.
 diff --git a/bin/archify.mjs b/bin/archify.mjs
-index 9c0f538..0ee5db2 100755
+index 9c0f538..3ed3c06 100755
 --- a/bin/archify.mjs
 +++ b/bin/archify.mjs
-@@ -2190,19 +2190,6 @@ function invalidProvenance(artifactPath, sidecar, reason, evidence = {}) {
+@@ -2190,7 +2190,7 @@ function invalidProvenance(artifactPath, sidecar, reason, evidence = {}) {
  }
  
  const COMMAND_USAGE = {
 -  start: '<repo-root> [--ir <architecture.json>] [--locale en|zh-CN] [--out <dir>] [--pr <URL-or-number> [--repository OWNER/REPO] | --base <commit> --head <commit>] [--scope path] [--language ts|py|java|go|rust] [--map file] [--config file] [--baseline file] [--quality standard|showcase]',
--  'code-analysis': [
--    'prepare <repo-root> --out <dir> [--ir <architecture.json>] [--locale en|zh-CN] [--language ts|py|java|go|rust] [--map file] [--config file] [--baseline file] [--quality standard|showcase] [--base <commit> --head <commit>] [--scope path]',
--    'serve <repo-root> --out <dir> [--ir <architecture.json>] [--locale en|zh-CN] [--language ts|py|java|go|rust] [--map file] [--config file] [--baseline file] [--quality standard|showcase] [--base <commit> --head <commit>] [--scope path]',
--    'check <repo-root> [--language ts|py|java|go|rust] [--config file] [--ir <architecture.json> [--map file]] [--baseline file] [--compare findings.json] [--out dir] [--fail-on error|warning|info|never] [--new-only] [--update-baseline | --accept id | --revoke id] [--reason text] [--json]',
--    'verify-change <analysis-dir> --task <task.json> [--checks <checks.json> | --checks-template]',
--    'drift <git-repo> --base <full-sha> --head <full-sha> --ir <architecture.json> --out <new-directory> [--map file] [--config file] [--from-report <original-drift.json>] [--locale en|zh-CN] [--json]',
--    'verify-drift <original-drift.json> --task <task.json> --after <follow-up-drift.json> [--checks <checks.json> | --checks-template]',
++  start: '<repo-root> [--ir <architecture.json>] [--locale en|zh-CN] [--out <dir>] [--base <commit> --head <commit>] [--scope path] [--language ts|py|java|go|rust] [--map file] [--config file] [--baseline file] [--quality standard|showcase]',
+   'code-analysis': [
+     'prepare <repo-root> --out <dir> [--ir <architecture.json>] [--locale en|zh-CN] [--language ts|py|java|go|rust] [--map file] [--config file] [--baseline file] [--quality standard|showcase] [--base <commit> --head <commit>] [--scope path]',
+     'serve <repo-root> --out <dir> [--ir <architecture.json>] [--locale en|zh-CN] [--language ts|py|java|go|rust] [--map file] [--config file] [--baseline file] [--quality standard|showcase] [--base <commit> --head <commit>] [--scope path]',
+@@ -2198,7 +2198,6 @@ const COMMAND_USAGE = {
+     'verify-change <analysis-dir> --task <task.json> [--checks <checks.json> | --checks-template]',
+     'drift <git-repo> --base <full-sha> --head <full-sha> --ir <architecture.json> --out <new-directory> [--map file] [--config file] [--from-report <original-drift.json>] [--locale en|zh-CN] [--json]',
+     'verify-drift <original-drift.json> --task <task.json> --after <follow-up-drift.json> [--checks <checks.json> | --checks-template]',
 -    'import-review <github-pr-url> --out report.json [--author login] [--json]',
--    'task <analysis-dir> --finding <id> [--finding <id> …] [--root <repo-root>] [--command cmd] [--format md|json] [--out file] [--require-valid]',
--    'task [<analysis-dir>] --question <text> --entry <file> [--base-root <base>] --root <repo-root> [--function <name>] [--config file] [--format md|json] [--out file]',
--    'task --verify <task.json> --root <repo-root> [--format md|json] [--out file] [--require-valid]',
--  ],
-   story: [
-     'scan <native.html> [--json]',
-     'draft <native.html> <brief.json> [--json]',
-@@ -2214,20 +2201,20 @@ const COMMAND_USAGE = {
+     'task <analysis-dir> --finding <id> [--finding <id> …] [--root <repo-root>] [--command cmd] [--format md|json] [--out file] [--require-valid]',
+     'task [<analysis-dir>] --question <text> --entry <file> [--base-root <base>] --root <repo-root> [--function <name>] [--config file] [--format md|json] [--out file]',
+     'task --verify <task.json> --root <repo-root> [--format md|json] [--out file] [--require-valid]',
+@@ -2214,20 +2213,20 @@ const COMMAND_USAGE = {
    ],
    render: '<type> <input.json> [output.html] [--quality standard|showcase] [--repo-root path]',
    compare: 'architecture <base.json> <head.json> [output.html] [--receipt path] [--json] [--quality standard|showcase] [--repo-root path]',
@@ -135,20 +95,7 @@ index 9c0f538..0ee5db2 100755
    examples: '',
    doctor: '',
    demo: '[output-directory]',
-@@ -6148,12 +6135,6 @@ async function commandFinalize(rawArgs) {
-     for (const entry of result.summary.diagnostics || []) {
-       if (entry.severity === 'warning') console.error(`warning [${entry.code}] ${entry.message}`);
-     }
--    const offer = result.summary.codeAnalysisOffer;
--    if (offer) {
--      const { nodeCommand } = await import('../modules/code-analysis/lib/task-command.mjs');
--      const installNotice = offer.dependencies === 'missing' ? ' (analysis components are missing; reinstall Archify first)' : '';
--      console.log(`Architecture Diagnosis available (not run)${installNotice}: ${nodeCommand(offer.start.argv.slice(1))}`);
--    }
-     if (result.summary.update?.noticeRequired) console.log(result.summary.update.noticeText);
-   }
-   process.exitCode = result.exitCode;
-@@ -6415,30 +6396,7 @@ async function commandBrands(args) {
+@@ -6415,30 +6414,7 @@ async function commandBrands(args) {
    const unknown = args.filter((arg) => arg.startsWith('--') && arg !== '--json');
    if (unknown.length) fail(`Unknown brands option "${unknown[0]}".`);
    const positional = args.filter((arg) => arg !== '--json');
@@ -180,7 +127,7 @@ index 9c0f538..0ee5db2 100755
    const query = positional.join(' ').trim();
    const { listBrandMarks } = await import('../renderers/shared/brand-marks.mjs');
    const marks = listBrandMarks(query);
-@@ -6450,12 +6408,12 @@ async function commandBrands(args) {
+@@ -6450,12 +6426,12 @@ async function commandBrands(args) {
        query,
        count: marks.length,
        marks,
@@ -195,43 +142,27 @@ index 9c0f538..0ee5db2 100755
      return;
    }
    const grouped = Map.groupBy
-@@ -7377,36 +7335,6 @@ try {
-     case 'help':
-       console.log(usage());
+@@ -7379,7 +7355,7 @@ try {
        break;
--    case 'start': {
--      if (!args.length || args[0] === '--help' || args[0] === '-h') {
+     case 'start': {
+       if (!args.length || args[0] === '--help' || args[0] === '-h') {
 -        console.log('Usage: archify start <repo-root> [--ir <architecture.json>] [--locale en|zh-CN] [--out <dir>] [--pr <URL-or-number> [--repository OWNER/REPO] | --base <commit> --head <commit>] [--scope path] [--language ts|py|java|go|rust] [--map file] [--config file] [--baseline file] [--quality standard|showcase]');
--        break;
--      }
--      const { startAnalysisView } = await import('../modules/code-analysis/bin/serve.mjs');
--      const launchArgs = [...args];
--      if (!launchArgs.includes('--out')) launchArgs.push('--out', fs.mkdtempSync(path.join(os.tmpdir(), 'archify-' + createHash('sha256').update(path.resolve(args[0])).digest('hex').slice(0, 16) + '-')));
--      let view;
--      try { view = await startAnalysisView(launchArgs); }
--      catch (error) { console.error(error.message); process.exitCode = error.exitCode === 2 ? 2 : 1; break; }
--      const { url, delivered, out } = view;
--      console.log(`Archify: ${url}\n${delivered ? `Diagram: ${delivered}\nOpen the URL, then click "Code Analysis" to analyze.` : `Analysis: ${path.join(out, 'analysis/repo.analysis.html')}\nOpen the URL to analyze the repository.`} Press Ctrl+C to stop.`);
--      break;
--    }
--    case 'code-analysis': {
--      // serve: deliver the authored diagram, serve it, analyze on click.
--      // check: headless analysis with baseline, comparison and an exit code for CI.
--      // task: an AI optimization task from a finished run, with an evidence check.
++        console.log('Usage: archify start <repo-root> [--ir <architecture.json>] [--locale en|zh-CN] [--out <dir>] [--base <commit> --head <commit>] [--scope path] [--language ts|py|java|go|rust] [--map file] [--config file] [--baseline file] [--quality standard|showcase]');
+         break;
+       }
+       const { startAnalysisView } = await import('../modules/code-analysis/bin/serve.mjs');
+@@ -7396,9 +7372,9 @@ try {
+       // serve: deliver the authored diagram, serve it, analyze on click.
+       // check: headless analysis with baseline, comparison and an exit code for CI.
+       // task: an AI optimization task from a finished run, with an evidence check.
 -      const commands = { prepare: 'prepare.mjs', serve: 'serve.mjs', check: 'check.mjs', task: 'task.mjs', 'verify-change': 'verify-change.mjs', drift: 'drift.mjs', 'verify-drift': 'verify-drift.mjs', 'import-review': 'import-review.mjs' };
--      if (!commands[args[0]]) {
++      const commands = { prepare: 'prepare.mjs', serve: 'serve.mjs', check: 'check.mjs', task: 'task.mjs', 'verify-change': 'verify-change.mjs', drift: 'drift.mjs', 'verify-drift': 'verify-drift.mjs' };
+       if (!commands[args[0]]) {
 -        console.error(`archify code-analysis commands: prepare, serve, check, task, verify-change, drift, verify-drift, import-review.\n${usage()}`);
--        process.exitCode = 1;
--        break;
--      }
--      const result = runNode([path.join(skillRoot, 'modules', 'code-analysis', 'bin', commands[args[0]]), ...args.slice(1)]);
--      if (result.error) throw result.error;
--      process.exitCode = result.status ?? 1;
--      break;
--    }
-     case 'render':
-       commandRender(args);
-       break;
++        console.error(`archify code-analysis commands: prepare, serve, check, task, verify-change, drift, verify-drift.\n${usage()}`);
+         process.exitCode = 1;
+         break;
+       }
 diff --git a/bin/delivery-update.mjs b/bin/delivery-update.mjs
 index 6ff463f..8a3f0c1 100644
 --- a/bin/delivery-update.mjs
@@ -405,75 +336,6 @@ index 6ff463f..8a3f0c1 100644
 +export function startDeliveryUpdateCheck() {
 +  return Promise.resolve(unavailable('offline-build'));
  }
-diff --git a/bin/finalize.mjs b/bin/finalize.mjs
-index aa68633..ce16c5d 100644
---- a/bin/finalize.mjs
-+++ b/bin/finalize.mjs
-@@ -696,7 +696,6 @@ export function compactFinalizeReceipt(receipt) {
-     },
-     evidence: receipt.evidence,
-     ...(receipt.repositoryReferences ? { repositoryReferences: receipt.repositoryReferences } : {}),
--    ...(receipt.codeAnalysisOffer ? { codeAnalysisOffer: receipt.codeAnalysisOffer } : {}),
-     ...(receipt.update && receipt.update.status !== 'unavailable'
-       ? { update: receipt.update }
-       : {}),
-@@ -874,28 +873,6 @@ function repairSourceRanges(candidatePath, diagnostics, specification, expected)
-   }
- }
- 
--async function getMissingAnalysisDependencies() {
--  const { missingAnalysisDependencies } = await import('../modules/code-analysis/bin/serve.mjs');
--  return missingAnalysisDependencies();
--}
--
--function codeAnalysisOffer({ cliPath, repoRoot, candidate, bytes, quality, missingDependencies }) {
--  const doc = parsedReceipt(bytes);
--  const linkedDiagrams = doc?.meta?.parentHref
--    || doc?.components?.some(component => component.href || component.drilldowns?.length);
--  return {
--    action: 'offer-code-analysis',
--    reason: 'Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.',
--    instruction: 'Use the referenced pitch once per repository and wait for consent before starting.',
--    dependencies: missingDependencies.length ? 'missing' : 'installed',
--    diagramButton: Boolean(doc?.meta?.repository),
--    quality,
--    start: { argv: [process.execPath, cliPath, 'start', path.resolve(repoRoot), '--ir', candidate, '--quality', quality] },
--    ...(linkedDiagrams ? { linkedDiagrams: true } : {}),
--    reference: 'references/delivery-contract.md#architecture-diagnosis-offer',
--  };
--}
--
- export async function runFinalize({
-   cliPath,
-   type,
-@@ -918,7 +895,6 @@ export async function runFinalize({
-   runCommand = defaultRunner,
-   runBrowserCheck,
-   startUpdateCheck = startDeliveryUpdateCheck,
--  checkMissingAnalysisDependencies = getMissingAnalysisDependencies,
-   resolveChrome = findChrome,
-   createBrowser = (chromePath, options) => new ChromeVisualBrowser(chromePath, options),
- } = {}) {
-@@ -1291,19 +1267,6 @@ export async function runFinalize({
-         ? { status: 'verified', revision: source.revision, count: source.references }
-         : { status: 'not-declared', count: 0,
-           guidance: 'For a repository diagram, pin meta.repository and cite the source ranges on its primary elements, then rerun finalize.' };
--      if (type === 'architecture') {
--        try {
--          const { hasDefaultAnalysisSources } = await import('../modules/code-analysis/extract/shared/files.mjs');
--          if (hasDefaultAnalysisSources(repoRoot)) {
--            const missingDependencies = await checkMissingAnalysisDependencies();
--            receipt.codeAnalysisOffer = codeAnalysisOffer({
--              cliPath, repoRoot, candidate: resolvedInput, bytes: finalizedCandidate.bytes, quality, missingDependencies,
--            });
--          }
--        } catch {
--          // The optional Diagnosis offer must never invalidate a successful delivery.
--        }
--      }
-     }
-     receipt.artifact = receipt.ok
-       ? { path: resolvedOutput, ...receipt.stages.deliver.receipt.artifact }
 diff --git a/bin/update-notice.mjs b/bin/update-notice.mjs
 index 4d582c7..2726ff4 100644
 --- a/bin/update-notice.mjs
@@ -814,6 +676,304 @@ index 83578f6..a6b20ed 100644
  
  Most vector paths and brand metadata are generated from Simple Icons 16.28.0.
  The OpenAI mark is traced to OpenAI's official brand guidelines. Every generated
+diff --git a/modules/code-analysis/bin/import-review.mjs b/modules/code-analysis/bin/import-review.mjs
+index 3f613af..1bec8df 100644
+--- a/modules/code-analysis/bin/import-review.mjs
++++ b/modules/code-analysis/bin/import-review.mjs
+@@ -1,161 +1,4 @@
+ #!/usr/bin/env node
+-// Optional read-only GitHub collector. check/serve continue importing files;
+-// neither path calls this collector or executes project commands implicitly.
+-import fs from 'node:fs';
+-import path from 'node:path';
+-import { randomUUID } from 'node:crypto';
+-import { fileURLToPath } from 'node:url';
+-import { DiagnosticError, fail, receipt } from '../core/index.mjs';
+-
+-export const USAGE = `Usage:
+-  archify code-analysis import-review https://github.com/OWNER/REPO/pull/NUMBER
+-                              --out report.json [--author LOGIN] [--json]
+-
+-Read the PR head and all inline review comments using GitHub GET requests only.
+-The PR head must remain unchanged during collection. GH_TOKEN or GITHUB_TOKEN
+-may provide read access; the token is sent only in GitHub API authorization headers.
+---author selects root findings on import; replies from other authors are retained
+-as discussion context. Without --author, all root review comments are available.
+-The saved report is an input for config.external.sources format github-review.
+-No lint command is executed, no review comment is posted, and no file is written
+-until collection succeeds. Limits: 30 seconds, 100 pages, 10,000 comments, 32 MiB.
+-Exit codes: 0 report saved, 2 usage, HTTP, consistency or output error.`;
+-
+-const MAX_BYTES = 32 * 1024 * 1024;
+-const MAX_PAGES = 100;
+-const MAX_COMMENTS = 10000;
+-const TIMEOUT_MS = 30000;
+-
+-export function parseImportReviewArgs(argv) {
+-  const usage = message => fail('cli/usage', `${message}\n${USAGE}`, { supportedFixes: ['pass a GitHub pull-request URL and --out report.json'] });
+-  const options = {};
+-  let input;
+-  for (let i = 0; i < argv.length; i++) {
+-    const value = argv[i];
+-    if (!value.startsWith('--')) { if (input) usage('Only one pull-request URL is accepted.'); input = value; continue; }
+-    if (value === '--json') { options.json = true; continue; }
+-    if (!['--out', '--author'].includes(value) || !argv[i + 1] || argv[i + 1].startsWith('--') || options[value.slice(2)] !== undefined) usage(`Invalid or repeated option: ${value}`);
+-    options[value.slice(2)] = argv[++i];
+-  }
+-  if (!input || !options.out) usage('A GitHub pull-request URL and --out are required.');
+-  let url;
+-  try { url = new URL(input); } catch { usage('The pull-request URL is invalid.'); }
+-  const match = url.pathname.match(/^\/([A-Za-z0-9-]+)\/([A-Za-z0-9_.-]+)\/pull\/([1-9][0-9]*)\/?$/);
+-  if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.username || url.password || url.port || url.search || url.hash || !match || ['.', '..'].includes(match?.[2]) || !Number.isSafeInteger(Number(match?.[3]))) usage('Use an exact https://github.com/OWNER/REPO/pull/NUMBER URL without credentials, query or fragment.');
+-  if (options.author !== undefined && !/^[A-Za-z0-9][A-Za-z0-9_-]*(?:\[bot\])?$/.test(options.author)) usage('--author must be a GitHub login, optionally ending in [bot].');
+-  return { owner: match[1], repository: match[2], number: Number(match[3]), url: `https://github.com/${match[1]}/${match[2]}/pull/${match[3]}`, out: path.resolve(options.out), author: options.author, json: !!options.json };
+-}
+-
+-export async function runImportReview(argv, { request = fetch } = {}) {
+-  const options = parseImportReviewArgs(argv);
+-  const controller = new AbortController();
+-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+-  timer.unref?.();
+-  let totalBytes = 0;
+-  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+-  const headers = {
+-    Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
+-    'User-Agent': 'Archify-external-diagnostics', ...(token ? { Authorization: `Bearer ${token}` } : {}),
+-  };
+-  const base = `https://api.github.com/repos/${options.owner}/${options.repository}/pulls/${options.number}`;
+-  const get = async url => {
+-    let response;
+-    try { response = await bounded(request(url, { method: 'GET', headers, signal: controller.signal, redirect: 'error' }), controller.signal); }
+-    catch (error) {
+-      if (error instanceof DiagnosticError) throw error;
+-      fail('external/github-network', 'The GitHub read request could not complete.', { supportedFixes: ['check network access and retry collection'] });
+-    }
+-    if (!response?.ok) fail('external/github-http', `GitHub returned HTTP ${Number.isInteger(response?.status) ? response.status : 'unknown'}.`, { evidence: { status: response?.status ?? null }, supportedFixes: ['confirm repository and pull-request read access', 'check GitHub API rate limits and retry'] });
+-    const declaredLength = Number(response.headers?.get('content-length'));
+-    if (declaredLength > MAX_BYTES - totalBytes) limitError('The GitHub response exceeds the 32 MiB collection limit.');
+-    const reader = response.body?.getReader();
+-    if (!reader) fail('external/github-response', 'GitHub returned a response without a readable body.', { supportedFixes: ['retry collection'] });
+-    const chunks = [];
+-    try {
+-      for (;;) {
+-        const { done, value } = await bounded(reader.read(), controller.signal);
+-        if (done) break;
+-        totalBytes += value.byteLength;
+-        if (totalBytes > MAX_BYTES) limitError('The GitHub response exceeds the 32 MiB collection limit.');
+-        chunks.push(Buffer.from(value));
+-      }
+-    } catch (error) {
+-      controller.abort();
+-      await bounded(reader.cancel(), controller.signal).catch(() => {});
+-      if (error instanceof DiagnosticError) throw error;
+-      fail('external/github-network', 'The GitHub response could not be read completely.', { supportedFixes: ['retry collection'] });
+-    } finally { reader.releaseLock(); }
+-    let data;
+-    try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+-    catch { fail('external/github-response', 'GitHub returned invalid JSON.', { supportedFixes: ['retry collection and check the API response format'] }); }
+-    return { data, next: /;\s*rel="?next"?(?:\s*[,;]|\s*$)/.test(response.headers?.get('link') || '') };
+-  };
+-  try {
+-    const initial = (await get(base)).data;
+-    const headCommit = pullHead(initial);
+-    const comments = new Map();
+-    for (let page = 1; ; page++) {
+-      if (page > MAX_PAGES) limitError('GitHub comments exceed the 100-page collection limit.');
+-      const result = await get(`${base}/comments?per_page=100&page=${page}`);
+-      if (!Array.isArray(result.data) || result.data.some(comment => !comment || typeof comment !== 'object' || Array.isArray(comment) || !['number', 'string'].includes(typeof comment.id))) fail('external/github-response', 'GitHub returned an invalid review-comments list.', { supportedFixes: ['retry collection using the pull-request review-comments endpoint'] });
+-      for (const comment of result.data) comments.set(String(comment.id), comment);
+-      if (comments.size > MAX_COMMENTS) limitError('GitHub comments exceed the 10,000-comment collection limit.');
+-      if (!result.next && result.data.length < 100) break;
+-    }
+-    const finalHead = pullHead((await get(base)).data);
+-    if (headCommit !== finalHead) fail('external/github-head-changed', 'The PR head changed while comments were collected; no report was published.', { supportedFixes: ['retry collection against the current PR head'] });
+-    if (controller.signal.aborted) timeoutError();
+-    const report = {
+-      schema_version: 1,
+-      repository: { owner: options.owner, name: options.repository, url: `https://github.com/${options.owner}/${options.repository}` },
+-      pullRequest: { number: options.number, url: options.url }, headCommit,
+-      ...(options.author ? { author: options.author } : {}), collectedAt: new Date().toISOString(),
+-      comments: [...comments.values()],
+-    };
+-    const text = `${JSON.stringify(report, null, 2)}\n`;
+-    if (Buffer.byteLength(text) > MAX_BYTES) limitError('The normalized report exceeds the 32 MiB input limit.');
+-    atomicWrite(options.out, text);
+-    return { exitCode: 0, receipt: receipt('ok', { command: 'import-review', out: options.out, pullRequest: options.url, headCommit, comments: report.comments.length, ...(options.author ? { author: options.author } : {}) }) };
+-  } finally { clearTimeout(timer); controller.abort(); }
+-}
+-
+-function pullHead(pull) {
+-  const head = pull?.head?.sha;
+-  if (typeof head !== 'string' || !/^[a-fA-F0-9]{40}$/.test(head)) fail('external/github-response', 'GitHub returned no valid pull-request head commit.', { supportedFixes: ['confirm that the URL identifies an available pull request'] });
+-  return head.toLowerCase();
+-}
+-
+-function bounded(promise, signal) {
+-  if (signal.aborted) { timeoutError(); }
+-  return new Promise((resolve, reject) => {
+-    const abort = () => { try { timeoutError(); } catch (error) { reject(error); } };
+-    signal.addEventListener('abort', abort, { once: true });
+-    Promise.resolve(promise).then(value => { signal.removeEventListener('abort', abort); resolve(value); }, error => { signal.removeEventListener('abort', abort); reject(error); });
+-  });
+-}
+-function timeoutError() { fail('external/github-timeout', 'GitHub collection exceeded its 30-second total deadline; no report was published.', { supportedFixes: ['retry collection when the API is responsive'] }); }
+-function limitError(message) { fail('external/github-limit', message, { supportedFixes: ['export a smaller bounded review-comment report explicitly'] }); }
+-function atomicWrite(file, text) {
+-  const temporary = path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
+-  try {
+-    fs.mkdirSync(path.dirname(file), { recursive: true });
+-    fs.writeFileSync(temporary, text, { flag: 'wx', mode: 0o600 });
+-    fs.renameSync(temporary, file);
+-  } catch {
+-    fail('external/output-unwritable', 'The collected report could not be published; the previous output was preserved.', { subject: { file }, supportedFixes: ['choose a writable --out file path'] });
+-  } finally { try { fs.unlinkSync(temporary); } catch { /* Already published or never created. */ } }
+-}
+-
+-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+-  const args = process.argv.slice(2);
+-  if (!args.length || args[0] === '--help' || args[0] === '-h') console.log(USAGE);
+-  else runImportReview(args).then(({ exitCode, receipt: result }) => {
+-    console.log(args.includes('--json') ? JSON.stringify(result, null, 2) : `Saved ${result.comments} review comments to ${result.out}`);
+-    process.exitCode = exitCode;
+-  }).catch(error => {
+-    const diagnostics = error instanceof DiagnosticError ? error.diagnostics : [{ code: 'external/github-error', severity: 'error', message: 'Review collection failed.', subject: {}, evidence: {}, supportedFixes: ['retry collection'] }];
+-    if (args.includes('--json')) console.log(JSON.stringify(receipt('error', { command: 'import-review', diagnostics }), null, 2));
+-    else console.error(diagnostics.map(d => `[${d.code}] ${d.message}`).join('\n'));
+-    process.exitCode = 2;
+-  });
+-}
++// Offline build: importing a GitHub pull request over the network is disabled.
++console.error('archify code-analysis import-review: disabled in the offline build (GitHub access removed).');
++process.exit(2);
+diff --git a/modules/code-analysis/bin/prepare.mjs b/modules/code-analysis/bin/prepare.mjs
+index 04e49ae..cd091f9 100644
+--- a/modules/code-analysis/bin/prepare.mjs
++++ b/modules/code-analysis/bin/prepare.mjs
+@@ -16,7 +16,7 @@ export async function prepareAnalysisView(argv, dependencies = {}) {
+ 
+ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+   const args = process.argv.slice(2);
+-  if (!args.length || args[0] === '--help' || args[0] === '-h') console.log('Usage: archify code-analysis prepare <repo-root> --out <dir> [--ir <architecture.json>] [--locale en|zh-CN] [--pr <GitHub-URL-or-number> [--repository OWNER/REPO] | --base <commit> --head <commit>] [--scope path] [--language ts|py|java|go|rust|c|cpp] [--config file] [--map file] [--baseline file] [--quality standard|showcase]\nPrepare an offline analysis view (optionally with an authored diagram) with captured tasks, and exit. Output: <dir>/analysis/repo.analysis.html. No local server is left running.');
++  if (!args.length || args[0] === '--help' || args[0] === '-h') console.log('Usage: archify code-analysis prepare <repo-root> --out <dir> [--ir <architecture.json>] [--locale en|zh-CN] [--base <commit> --head <commit>] [--scope path] [--language ts|py|java|go|rust|c|cpp] [--config file] [--map file] [--baseline file] [--quality standard|showcase]\nPrepare an offline analysis view (optionally with an authored diagram) with captured tasks, and exit. Output: <dir>/analysis/repo.analysis.html. No local server is left running.');
+   else prepareAnalysisView(args).then(result => console.log(JSON.stringify(result))).catch(error => {
+     const diagnostics = error instanceof DiagnosticError ? error.diagnostics : [{ code: 'analysis/prepare-failed', severity: 'error', message: error.message, subject: {}, evidence: {}, supportedFixes: ['correct the reported input or environment, then rerun prepare'] }];
+     console.log(JSON.stringify(receipt('error', { command: 'prepare', diagnostics }))); process.exitCode = 2;
+diff --git a/modules/code-analysis/bin/serve.mjs b/modules/code-analysis/bin/serve.mjs
+index 12e969a..e040083 100644
+--- a/modules/code-analysis/bin/serve.mjs
++++ b/modules/code-analysis/bin/serve.mjs
+@@ -65,7 +65,7 @@ export function missingAnalysisDependencies(root = moduleRoot) {
+ 
+ export const USAGE = `Usage:
+   archify code-analysis serve <repo-root> --out <dir> [--ir <architecture.json>] [--locale en|zh-CN]
+-                              [--pr <GitHub-URL-or-number> [--repository OWNER/REPO] | --base <commit> --head <commit>] [--scope path] [--language ts|py|java|go|rust|c|cpp] [--map overlay-map.json] [--config file.json]
++                              [--base <commit> --head <commit>] [--scope path] [--language ts|py|java|go|rust|c|cpp] [--map overlay-map.json] [--config file.json]
+                               [--baseline baseline.json] [--quality standard|showcase]
+ 
+ Without --ir, opens a standalone workbench with Atlas and analyzes on page load.
+diff --git a/modules/code-analysis/docs/EXTERNAL-DIAGNOSTICS.md b/modules/code-analysis/docs/EXTERNAL-DIAGNOSTICS.md
+index 18589e4..d72fd05 100644
+--- a/modules/code-analysis/docs/EXTERNAL-DIAGNOSTICS.md
++++ b/modules/code-analysis/docs/EXTERNAL-DIAGNOSTICS.md
+@@ -194,15 +194,10 @@ For comparable ESLint reports, Archify first pairs a unique finding at the same
+ 
+ Exit codes for `check` remain 0 for the configured gate passing, 1 for open findings reaching `--fail-on`, and 2 for usage/input/analysis errors. A passing gate is not a guarantee about unconfigured or unknown coverage.
+ 
+-## Read-only GitHub review collection
++## Saved GitHub review reports
+ 
+-The optional collector saves the PR head and paginated inline review comments:
+-
+-```sh
+-node bin/archify.mjs code-analysis import-review https://github.com/OWNER/REPO/pull/NUMBER --author 'coderabbitai[bot]' --out /path/to/repo/reports/review.json --json
+-```
+-
+-`GH_TOKEN` or `GITHUB_TOKEN` can provide repository/PR read access; tokens are not placed in the saved report. Collection uses GitHub GET requests only and verifies that the PR head remained unchanged before publishing its output. It does not create comments, reply, dismiss a review or invoke an AI reviewer. It currently accepts `github.com` PR URLs, not GitHub Enterprise hosts. The collector is explicit; `check` and `serve` do not call it automatically.
++The offline build cannot collect a pull request from GitHub. It can still read a
++`github-review` report that already exists on disk:
+ 
+ Configure its saved output:
+ 
+diff --git a/modules/code-analysis/docs/USAGE.md b/modules/code-analysis/docs/USAGE.md
+index 72d722e..ba4c358 100644
+--- a/modules/code-analysis/docs/USAGE.md
++++ b/modules/code-analysis/docs/USAGE.md
+@@ -1,31 +1,9 @@
+ # Code Analysis Quick Start
+ 
+-An explicitly requested GitHub PR uses the same workbench:
+-
+-```sh
+-node bin/archify.mjs code-analysis prepare /path/to/repo --pr https://github.com/OWNER/REPO/pull/42 --out out/pr-42 --locale zh-CN
+-node bin/archify.mjs start /path/to/repo --pr 42 --repository OWNER/REPO --out out/pr-42
+-```
+-
+-`--scope` selects a repository-relative directory (default: the supplied local subdirectory). PR mode captures the merge-base and head as immutable Git blobs and runs the existing analyzer on both with one captured configuration and language adapter. `--language` and `--locale` retain their normal meanings. The local checkout and index are not changed; repository code, hooks and package scripts are not executed.
+-
+-The native workbench shows head findings, source evidence, review decisions and AI tasks. Its comparison stays against the PR merge-base; refreshing recaptures the requested PR. Failed runs preserve the last successful result. Atlas keeps before/after counts and the complexity distribution visible. Green `+` and amber `◇` mark added and changed captured objects; red dashed curves mark removed dependencies whose endpoints remain in head. Removed objects stay in the change list and open base source through the shared source pane. Source-side buttons switch between captured base and head text. Ambiguous function names are not paired. Source changes do not establish changed runtime behavior or a confirmed defect; an existing head finding is not automatically introduced by the PR. External reports retain the original binding, coverage and comparison limits; this workflow does not run an AI reviewer.
+-
+-Capture snapshots remain under the chosen output directory so live tasks and review decisions can verify the pinned head even if the local checkout changes. Review acceptance uses the configured baseline and existing service authorization. Offline tasks stay labeled as captured evidence; verify the intended checkout and source revision before editing.
+-
+-In a PR report, Atlas **Files** opens the captured changed-file list. Select
+-**All captured files** to browse the repository listing. Search matches both
+-paths of a rename. Select a changed file to open its merge-base or PR-head
+-source at the exact saved commit. A source control is disabled when its side
+-was absent or its contents were outside capture. **Download .md** records the
+-repository, both commits and the selected file's repository-relative paths
+-and availability, without source text.
+-
+-PR priorities use a bounded impact layer over the saved facts and graph, not the whole head's existing hotspots. It compares changed dependency edges and module fan-in/out, reads exact definition fingerprints only in changed source files, and reuses the existing incoming-reference reader to locate direct callers/importers, including unchanged source files. A same-metric body change remains a reading signal; position-only movement does not become an impact. Existing constraints appear only as context attached to a changed dependency or coupling witness. Rule-report evidence updates alone are not promoted to increased risk.
+-
+-This layer performs no new extraction or repository traversal. Reading is bounded to 32 changed files, 4 MiB of paired source, 80 changed definitions and 160 result records; each reference preview is bounded. Unsupported models, parse errors, excluded roles and exhausted budgets remain explicit unknowns. This is direct static orientation, not runtime tracing, behavior equivalence or complete transitive impact. Full head findings remain separately available as background. The PR brief copies change evidence and its coverage rather than unrelated whole-head recommendations.
+-
+-In PR mode, short file/function addition and removal counts follow the original module labels, with detailed counts available on hover. Change badges (+/−/◇) open the captured source; grey dashed spikes show merge-base complexity alongside the current spikes. Removed functions can be marked against a surviving file; deleted files/modules remain in the change list. These annotations do not appear in ordinary repository analysis. A same-metric source edit can have a change badge without implying increased complexity or changed behavior.
++The offline build analyzes the local working tree, or two pinned commits that
++are already present in the local checkout. Remote GitHub PR capture
++(`--pr`, `--repository`) and the `import-review` collector are disabled; they
++are not part of this build.
+ 
+ ## Offline review of two local commits
+ 
+diff --git a/modules/code-analysis/lib/pull-request.mjs b/modules/code-analysis/lib/pull-request.mjs
+index de80d20..04135f3 100644
+--- a/modules/code-analysis/lib/pull-request.mjs
++++ b/modules/code-analysis/lib/pull-request.mjs
+@@ -29,19 +29,8 @@ export function parsePullRequest(value, repository = null) {
+   return { repository, number, url: `https://github.com/${repository}/pull/${number}` };
+ }
+ 
+-export async function githubJSON(resource) {
+-  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+-  let response;
+-  try {
+-    response = await fetch(`https://api.github.com${resource}`, {
+-      headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'Archify-Code-Analysis', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+-      signal: AbortSignal.timeout(30000), redirect: 'error',
+-    });
+-  } catch { fail('pr/github-unavailable', 'GitHub could not be reached.', { supportedFixes: ['check the network and retry the explicitly requested PR'] }); }
+-  if (!response.ok) fail('pr/github-request-failed', `GitHub returned HTTP ${response.status}.`, {
+-    evidence: { status: response.status }, supportedFixes: [response.status === 403 || response.status === 429 ? 'check GitHub API limits or configure GH_TOKEN in the server environment' : 'check the PR URL and repository access'],
+-  });
+-  return response.json();
++export async function githubJSON() {
++  fail('pr/offline', 'Offline build: GitHub pull-request analysis is disabled.');
+ }
+ 
+ export async function capturePullRequest(input, { fetchJSON = githubJSON } = {}) {
+@@ -96,12 +85,7 @@ async function ensureObject(cache, localRoot, repository, sha) {
+   // never written. A missing local object falls back to the fixed GitHub host.
+   try { await git(cache, ['fetch', '--no-tags', '--no-write-fetch-head', '--depth=1', localRoot, sha]); }
+   catch {
+-    // Avoid downloading the repository's unrelated images and packaged ZIPs.
+-    // materializeTree bulk-prefetches missing blobs in the selected scope.
+-    await git(cache, ['config', 'remote.origin.url', `https://github.com/${repository}.git`]);
+-    await git(cache, ['config', 'remote.origin.promisor', 'true']);
+-    await git(cache, ['config', 'remote.origin.partialclonefilter', 'blob:none']);
+-    await git(cache, ['fetch', '--no-tags', '--no-write-fetch-head', '--depth=1', '--filter=blob:none', 'origin', sha]);
++    fail('pr/offline', 'Offline build: missing Git objects are not fetched from a remote.');
+   }
+   await git(cache, ['cat-file', '-e', `${sha}^{commit}`]);
+ }
 diff --git a/pr/attach-gitlab.mjs b/pr/attach-gitlab.mjs
 deleted file mode 100644
 index 0139364..0000000
@@ -1513,7 +1673,7 @@ index 46c64f8..97e2192 100644
 +The catalogue ships as vector data inside the skill, so rendering and validation
 +stay fully offline.
 diff --git a/references/delivery-contract.md b/references/delivery-contract.md
-index 080642a..7485e29 100644
+index 080642a..5d30641 100644
 --- a/references/delivery-contract.md
 +++ b/references/delivery-contract.md
 @@ -275,7 +275,7 @@ Use final verified delivery only after the candidate is frozen:
@@ -1525,64 +1685,6 @@ index 080642a..7485e29 100644
  
  For the ordinary agent handoff path, prefer the finalizer:
  
-@@ -418,57 +418,6 @@ The delivery interface exposes four separate claims:
- 
- Passing one claim never implies the others. Never claim that the deterministic receipt includes browser or perceptual review evidence.
- 
--## Architecture Diagnosis offer
--
--After a passing `finalize architecture` with `--repo-root`, the full receipt
--and compact summary include `codeAnalysisOffer` if a bounded scan finds
--sources eligible for the default analysis. The offer includes the effective
--finalize `quality`, passes it in `start.argv`, and records a `dependencies`
--status of `installed` or `missing`. Finalize performs these checks without
--starting analysis or installing anything.
--
--End the delivery summary with the capability section below, in the user's
--language, once per repository in the task. It is part of the summary, not a
--separate question, so users learn what Diagnosis does even if they never
--reply. Skip it if the user already asked for or declined analysis in this
--task. Keep the bullets; adapt only wording, not the claims. If `dependencies`
--is `missing`, the installed Skill copy is incomplete: replace the closing line
--with the reinstall line, because analysis cannot start. If the offer includes
--`linkedDiagrams: true`, add that sibling-diagram links work from the original
--delivered diagram, not from the Diagnosis server. Mention the diagram button
--only when `codeAnalysisOffer.diagramButton` is `true`; otherwise drop that
--sentence. Start only after the user agrees.
--
--**中文**
--
--**还可以：架构诊断**（Archify 自带，在本机运行）
--- **环形星图**：几千个文件、几万个函数之间的依赖一眼看全
--- **可旋转的 3D 模型**：换个角度看模块怎么连在一起
--- **组件问题数**：直接标在这张架构图上，哪里最拥挤、哪里有循环依赖、哪些依赖图里没画
--- 每条发现都能点开看源码，也能一键交给 AI 修
--
--回复「好」我就启动。图右上角的「架构诊断」按钮也随时能看到这个功能。
--（依赖缺失时，最后一句改为：分析组件缺失，需要先重新安装 Archify 才能使用。）
--
--**English**
--
--**Also available: Architecture Diagnosis** (built into Archify, runs locally)
--- **Radial star map**: dependencies across thousands of files and functions at a glance
--- **Rotatable 3D model**: see how modules connect from any angle
--- **Issue counts per component**, right on this diagram: where things are most crowded, where dependencies cycle, and which dependencies the diagram doesn't show
--- Every finding opens its source and can be handed to an AI as a fix task
--
--Reply "yes" and I'll start it. The **Code Analysis** button at the top right of the diagram shows this anytime.
--(If dependencies are missing, the closing line becomes: The analysis components are missing; reinstall Archify to use it.)
--
--After consent, run `start.argv`. Add `--locale zh-CN` for Chinese or
--`--locale en` for English if needed. For a repository with several supported
--languages, select the adapter with `--language` as described in the
--[Code Analysis guide](../modules/code-analysis/docs/USAGE.md#agent-entry-and-investigation).
--Share the printed local URL. The original architecture diagram appears first.
--Click **Code Analysis** (**架构诊断** in Chinese) to run analysis and open the
--component findings, radial star map, and Atlas 3D views.
--
- ## Comparison presentation changes
- 
- Architecture comparisons include authored `meta.translations` in presentation changes. Adding, removing or editing translations changes `summary.presentationChanged`; reordering translation keys does not. An empty translation object is equivalent to an omitted catalog for presentation classification; the canonical source digest still records the authored representation. Component, relationship, boundary and repository-provenance classifications remain independent.
 diff --git a/references/pr-review.md b/references/pr-review.md
 index 22378b9..d81b554 100644
 --- a/references/pr-review.md
