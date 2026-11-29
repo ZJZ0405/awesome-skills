@@ -26,10 +26,10 @@
     {
       "id": "archify",
       "repo": "tt-a1i/archify",
-      "track": "tag:v3.2.0",
+      "track": "tag:v3.3.2",
       "license": "per-skill",
       "licenses": {
-        "archify": "MIT"
+        "archify": "Apache-2.0"
       },
       "licenseFile": "LICENSE",
       "paths": [
@@ -39,7 +39,9 @@
         "archify"
       ],
       "excludePaths": [
-        "examples/*.html"
+        "examples/*.html",
+        "package-lock.json",
+        "modules/code-analysis"
       ]
     },
     {

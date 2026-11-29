@@ -1,8 +1,4 @@
 import { createHash } from 'node:crypto';
-import { lookup } from 'node:dns/promises';
-import http from 'node:http';
-import https from 'node:https';
-import net from 'node:net';
 import { BRAND_MARKS } from './generated-brand-marks.mjs';
 import { throwDiagnosticError } from './diagnostics.mjs';
 import { esc, textUnits } from './utils.mjs';
@@ -433,6 +429,49 @@ function iconCandidates(links, pageUrl) {
   return [...unique.values()].slice(0, 5).concat({ url: fallback, score: -1 });
 }
 
+// Necessary RIFF bounds, not a WebP bitstream decoder. Unknown chunks and
+// bytes after the declared RIFF end remain compatible with tolerant readers.
+// https://developers.google.com/speed/webp/docs/riff_container
+function webpChunks(buffer, start, end) {
+  const chunks = [];
+  for (let cursor = start; cursor < end;) {
+    if (end - cursor < 8) return null;
+    const size = buffer.readUInt32LE(cursor + 4);
+    const payload = cursor + 8;
+    const next = payload + size + (size % 2);
+    if (next > end) return null;
+    chunks.push({ type: buffer.toString('latin1', cursor, cursor + 4), start: payload, size });
+    cursor = next;
+  }
+  return chunks;
+}
+
+function hasWebpImageData(buffer) {
+  if (buffer.length < 12 || buffer.toString('latin1', 0, 4) !== 'RIFF'
+    || buffer.toString('latin1', 8, 12) !== 'WEBP') return false;
+  const end = buffer.readUInt32LE(4) + 8;
+  if (end < 12 || end > buffer.length) return false;
+  const chunks = webpChunks(buffer, 12, end);
+  if (!chunks) return false;
+  const isBitstream = ({ type }) => type === 'VP8 ' || type === 'VP8L';
+  let imageFound = false;
+  for (const chunk of chunks) {
+    if (isBitstream(chunk)) {
+      if (chunk.size === 0) return false;
+      imageFound = true;
+    } else if (chunk.type === 'ANMF') {
+      if (chunk.size < 16) return false;
+      // ANMF holds one level of padded subchunks after its 16-byte frame header.
+      const frame = webpChunks(buffer, chunk.start + 16, chunk.start + chunk.size);
+      if (!frame) return false;
+      const bitstreams = frame.filter(isBitstream);
+      if (!bitstreams.length || bitstreams.some(({ size }) => size === 0)) return false;
+      imageFound = true;
+    }
+  }
+  return imageFound;
+}
+
 function validIcoImageRanges(buffer) {
   if (buffer.length < 6 || buffer.readUInt16LE(0) !== 0 || buffer.readUInt16LE(2) !== 1) return false;
   const count = buffer.readUInt16LE(4);
@@ -474,10 +513,7 @@ async function imageData(response) {
         && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff
         && buffer.at(-2) === 0xff && buffer.at(-1) === 0xd9
       : (contentType === 'image/webp'
-        ? buffer.length >= 16
-          && buffer.toString('ascii', 0, 4) === 'RIFF'
-          && buffer.toString('ascii', 8, 12) === 'WEBP'
-          && buffer.readUInt32LE(4) + 8 <= buffer.length
+        ? hasWebpImageData(buffer)
         : validIcoImageRanges(buffer)));
   if (!signatureMatches) throw new Error(`brand asset bytes do not match ${contentType}`);
   return {
@@ -488,6 +524,13 @@ async function imageData(response) {
 }
 
 async function captureRemoteBrand(value, deadline = Date.now() + captureTimeoutMilliseconds()) {
+  return {
+    status: 'unavailable',
+    reason: 'offline build: remote brand capture is disabled',
+    sha256: null,
+  };
+  // Unreachable: the offline build never fetches brand pages or icons.
+  // eslint-disable-next-line no-unreachable
   const sourceUrl = new URL(value);
   const publicSourceUrl = normalizeBrandSourceUrl(sourceUrl);
   const fallback = (reason) => ({
@@ -553,17 +596,9 @@ async function captureRemoteBrand(value, deadline = Date.now() + captureTimeoutM
 export async function captureBrandReference(value) {
   const url = asUrl(value);
   if (!url) throw new Error('brand capture requires one HTTP(S) URL');
-  validateUrlShape(url);
   const preset = findBrandMark(url.href);
   if (preset) return { brand: preset.id, resolved: { ...preset, kind: 'preset', status: 'preset' } };
-  const resolved = await captureRemoteBrand(url.href);
-  if (resolved.status !== 'captured' || !resolved.sha256) {
-    throw new Error(`brand capture failed: ${resolved.reason || 'no usable site icon was found'}`);
-  }
-  return {
-    brand: { url: url.href, sha256: resolved.sha256 },
-    resolved,
-  };
+  throw new Error('offline build: remote brand capture is disabled; use a built-in brand id');
 }
 
 function remoteBrand(value, cache, deadline) {
@@ -626,7 +661,7 @@ export async function prepareDiagramBrandMarks(diagramType, diagram) {
     }
     const url = asUrl(node.brand);
     if (url) {
-      unknown.push(`/${collection}/${index}/brand ${JSON.stringify(node.brand)} is an unpinned URL; capture it first with \`archify brands capture ${url.href} --json\``);
+      unknown.push(`/${collection}/${index}/brand ${JSON.stringify(node.brand)} is an unpinned URL; the offline build cannot capture it`);
       return;
     }
     unknown.push(`/${collection}/${index}/brand ${JSON.stringify(node.brand)} is not a built-in brand; closest IDs: ${suggestions(node.brand).join(', ')}`);
@@ -641,8 +676,8 @@ export async function prepareDiagramBrandMarks(diagramType, diagram) {
       subject: { diagramType, collection },
       evidence: {},
       supportedFixes: message.includes('is an unpinned URL')
-        ? ['run `archify brands capture <url> --json` and author the returned digest-pinned brand object']
-        : ['choose an ID from `archify brands`', 'run `archify brands capture <url> --json` for an unknown official site'],
+        ? ['use a built-in brand id; remote brand capture is disabled in the offline build']
+        : ['choose an ID from `archify brands`', 'omit the brand when no built-in id matches'],
     })));
   }
 }

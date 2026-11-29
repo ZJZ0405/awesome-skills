@@ -3,10 +3,10 @@
   "skills": [
     {
       "name": "archify",
-      "description": "Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML with dark/light themes, motion and image/SVG/WebM export. Accept requirements or Mermaid; inspect repository evidence for code-backed diagrams. Use when visualizing systems, API calls, pipelines, schemas, histories, timings, or everyday steps, parts, relationships and states. Also turn an answer into a one-page explainer, with the conclusion first, structured panels, native diagrams and charts, when the user asks for a page, an explainer or an answer to share (做成一页, 用页面讲), or proactively when the user's rules opt in with an [archify explainer: ...] line. Not for dashboards.",
+      "description": "Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML with dark/light themes, motion and image/SVG/WebM export. Accept requirements or Mermaid; inspect repository evidence for code-backed diagrams. Use when visualizing systems, API calls, pipelines, schemas, histories, timings, or everyday steps, parts, relationships and states. Also turn an answer into a one-page explainer, with the conclusion first, structured panels, native diagrams and charts, when the user asks for a page, an explainer or an answer to share (做成一页, 用页面讲), and by default unasked for a complex flow, diagnosis, comparison or test report; an [archify explainer: on-demand] rules line limits pages to requests. Optionally add a guided story and video export to an existing native diagram. Not for dashboards.",
       "path": "skills/archify",
-      "version": "3.2",
-      "license": "MIT"
+      "version": "3.3",
+      "license": "Apache-2.0"
     },
     {
       "name": "deep-explain",
@@ -72,6 +72,13 @@
       "license": "Apache-2.0"
     },
     {
+      "name": "openresearch",
+      "description": "Run local-first research workflows with the OpenResearch (orx) harness: create projects and experiment trees, launch and supervise compute, inspect logs and artifacts, review literature, and produce papers, figures and reports. Use when the user asks to run or manage experiments, compare runs, perform a literature review, or write research artifacts with OpenResearch. Requires the orx CLI or desktop app (not bundled); some connectors, remote compute and publishing features need network access or an account.",
+      "path": "skills/openresearch",
+      "version": "0.2.30",
+      "license": "MIT"
+    },
+    {
       "name": "results-analysis",
       "description": "This skill should be used when the user asks to \"analyze experimental results\", \"run strict statistical analysis\", \"compare model performance\", \"generate scientific figures\", \"check significance\", \"do ablation analysis\", or mentions interpreting experiment data with rigorous statistics and visualization. It focuses on strict analysis bundles, not Results-section prose.",
       "path": "skills/results-analysis",
@@ -118,6 +125,13 @@
       "description": "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs.",
       "path": "skills/webapp-testing",
       "version": "",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "who-ate-my-flops",
+      "description": "Diagnose and optimize end-to-end PyTorch training or inference performance with a measured, correctness-gated workflow. Use when a PyTorch job is slow, the user wants a benchmark or baseline, GPU/CPU profiling, kernel or data-loading analysis, a measured speedup, or a clean optimization branch and PR write-up. Bundles the upstream who-ate-my-flops skills. Requires the job's repository, a repeatable launch command, and an available GPU environment.",
+      "path": "skills/who-ate-my-flops",
+      "version": "0.1.0",
       "license": "Apache-2.0"
     }
   ]

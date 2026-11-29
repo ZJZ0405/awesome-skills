@@ -3,9 +3,9 @@
 > 状态：已实现（2026-10-24）。白名单在 [upstreams.json](../upstreams.json)，
 > 同步脚本是 [scripts/sync_upstreams.py](../scripts/sync_upstreams.py)，锁文件是
 > [upstreams.lock.json](../upstreams.lock.json)。当前接入了
-> `anthropics/skills` 的 4 个 Apache-2.0 技能、`tt-a1i/archify`（MIT）和
-> `Yuan1z0825/nature-skills` 的 `nature-reader`/`nature-shared`（Apache-2.0）；
-> 新增上游按第 8 节操作。
+> `anthropics/skills` 的 4 个 Apache-2.0 技能、`tt-a1i/archify` v3.3.2
+> （Apache-2.0，离线补丁见 `patches/archify/`）和 `Yuan1z0825/nature-skills`
+> 的 `nature-reader`/`nature-shared`（Apache-2.0）；新增上游按第 8 节操作。
 
 ## 1. 目标
 
