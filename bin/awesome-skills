@@ -115,6 +115,7 @@ USAGE
   awesome-skills list      [--available | --installed]
   awesome-skills doctor
   awesome-skills tools     [--detected]
+  awesome-skills bash      [options]
   awesome-skills help | version
 
 INSTALL OPTIONS
@@ -144,6 +145,20 @@ EXAMPLES
   ./install.sh --tool claude-code --copy --force
   ./bin/awesome-skills uninstall --all
   ./bin/awesome-skills tools --detected
+  ./bin/awesome-skills bash --dry-run
+  ./bin/awesome-skills bash --config-only
+
+BASH OPTIONS
+  The bash command is optional and separate from skill installation:
+    --dry-run      Print actions; change nothing.
+    --config-only  Only write ~/.bashrc and starship.toml; no network.
+    --no-system    Skip the system package manager.
+    --with-ble     Also install/source ble.sh (zsh-like editing).
+    --no-ble       Explicitly disable ble.sh (default; VS Code safe).
+    --status       Show the current state.
+    --uninstall    Remove the managed ~/.bashrc block and starship.toml.
+  Run \`awesome-skills bash --help\` for details. This is the only command
+  that may use the network; \`install\` remains offline.
 
 ENVIRONMENT
   AWESOME_SKILLS_HOME   Override the global hub
@@ -1120,6 +1135,18 @@ _print_tool_row() {
 # ---------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------
+
+# The optional bash environment command has its own options and does not
+# depend on the skill table. It is the only command that may use the network.
+if [ $# -gt 0 ]; then
+  case $1 in
+    bash)
+      shift
+      sh "$ROOT/shell/bash/install.sh" "$@"
+      exit $?
+      ;;
+  esac
+fi
 
 [ -f "$AGENTS" ] || die "agent table missing: $AGENTS"
 

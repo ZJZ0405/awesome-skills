@@ -1,0 +1,4 @@
+# Managed by awesome-skills. Re-run: awesome-skills bash
+# This file is only installed when ~/.config/starship.toml does not exist.
+command_timeout = 1000
+add_newline = false

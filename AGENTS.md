@@ -12,6 +12,9 @@ never replaces or slows down the shell path.
 - `vendor/<name>/` — complete upstream source checkouts that keep their own
   installation flow. The installer ignores them; `scripts/pack.sh` includes them.
   Provenance lives in `vendor/sources.json`, not in the skills catalog.
+- `shell/bash/` — optional, networked bash environment setup behind
+  `awesome-skills bash`. It is separate from skill installation, defaults to a
+  VS Code-safe core, and supports `--config-only`/`--dry-run`.
 - `upstreams.json` — reviewed upstream whitelist; `upstreams.lock.json` — resolved
   commits and per-file SHA-256. Vendored skills are read-only; edit the config and
   re-run the sync, not the copy under `skills/`.
@@ -24,6 +27,7 @@ never replaces or slows down the shell path.
   Launcher: `installer/bin/awesome-skills-py`. Design: `docs/python-installer.md`.
 - `scripts/` — maintainer tooling. Python 3 standard library only.
 - `tests/test-install.sh` — installer regression tests; runs against a temp HOME.
+- `tests/test-bash-env.sh` — bash environment tests; temp HOME, config-only/offline.
 - `installer/tests/test_core.py` — Python installer tests; temp HOME + fixture repo.
 - `tests/test_sync.py` — upstream sync tests; local `file://` git fixtures, offline.
 
@@ -31,6 +35,7 @@ never replaces or slows down the shell path.
 
 ```sh
 sh tests/test-install.sh          # full installer test suite
+sh tests/test-bash-env.sh         # optional bash environment tests (offline)
 PYTHONPATH=installer/src python3 -m unittest discover -s installer/tests  # Python installer
 python3 tests/test_sync.py        # upstream sync tests
 python3 scripts/validate.py       # frontmatter, links, hygiene
@@ -43,16 +48,20 @@ sh -n bin/awesome-skills          # syntax check
 ```
 
 Run `sh tests/test-install.sh` after any change to `bin/awesome-skills`,
-`lib/agents.tsv`, or `install.sh`. Run the Python installer tests after touching
-`installer/` or `lib/agents.tsv`. Run `python3 tests/test_sync.py` after touching
+`lib/agents.tsv`, or `install.sh`. Run `sh tests/test-bash-env.sh` after touching
+`shell/bash/`. Run the Python installer tests after touching `installer/` or
+`lib/agents.tsv`. Run `python3 tests/test_sync.py` after touching
 `scripts/sync_upstreams.py`, `upstreams.json`, or the lock format.
 
 ## Conventions
 
-- **Installer must stay dependency-free**: no Node, no Python, no network, no
-  `bash`-only syntax. It must run on an air-gapped macOS/Linux machine. This
-  applies to `bin/awesome-skills` and `install.sh`; `installer/` is the optional
-  Python 3.9+ stdlib port and must never be required by them.
+- **Skill installer must stay dependency-free**: no Node, no Python, no network,
+  no `bash`-only syntax on the install path. It must run on an air-gapped
+  macOS/Linux machine. This applies to `install`, `uninstall`, `list`, `doctor`,
+  and `tools` in `bin/awesome-skills`, plus `install.sh`; `installer/` is the
+  optional Python 3.9+ stdlib port and must never be required by them. The
+  opt-in `awesome-skills bash` command lives in `shell/bash/` and is the only
+  networked path; keep it separate and make `--config-only` truly offline.
 - **Shared installer behaviour**: keep `installer/` compatible with
   `lib/agents.tsv`, the hub layout, and the shell installer's
   `manifest.tsv`/marker conventions. Destructive changes need tests in both

@@ -6,6 +6,10 @@ Claude Code、Codex、Cursor、Gemini CLI、Copilot、OpenCode 等 agent。
 `installer/` 里的 Python 安装器是可选实现（需要 Python 3.9+）；本文的主流程
 只使用零依赖的 `bin/awesome-skills`。
 
+> `awesome-skills bash` 是另一个可选命令，用来配置 bash 交互环境（starship、
+> fzf、zoxide 等），默认会联网。它不参与技能安装；离线机器跳过它，或用
+> `./bin/awesome-skills bash --config-only` 只写配置、不下载、不装包。
+
 ## 1. 在联网机器上打包
 
 ```sh
@@ -18,8 +22,8 @@ git log -1 --oneline          # 记下版本，方便回滚
 产物：
 
 ```text
-dist/awesome-skills-0.4.0.tar.gz
-dist/awesome-skills-0.4.0.tar.gz.sha256
+dist/awesome-skills-0.5.0.tar.gz
+dist/awesome-skills-0.5.0.tar.gz.sha256
 ```
 
 `pack.sh` 会排除 `.git`、`dist/`、缓存和本机 `.agents/`，不会把开发环境带过去。
@@ -36,17 +40,17 @@ U 盘或 `scp`。
 Linux：
 
 ```sh
-sha256sum -c awesome-skills-0.4.0.tar.gz.sha256
-tar xzf awesome-skills-0.4.0.tar.gz
-cd awesome-skills-0.4.0
+sha256sum -c awesome-skills-0.5.0.tar.gz.sha256
+tar xzf awesome-skills-0.5.0.tar.gz
+cd awesome-skills-0.5.0
 ```
 
 macOS：
 
 ```sh
-shasum -a 256 -c awesome-skills-0.4.0.tar.gz.sha256
-tar xzf awesome-skills-0.4.0.tar.gz
-cd awesome-skills-0.4.0
+shasum -a 256 -c awesome-skills-0.5.0.tar.gz.sha256
+tar xzf awesome-skills-0.5.0.tar.gz
+cd awesome-skills-0.5.0
 ```
 
 没有 `sha256sum`/`shasum` 时，至少确认文件大小与来源，并在可信介质上传输。

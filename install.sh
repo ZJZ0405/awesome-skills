@@ -2,8 +2,10 @@
 # Convenience wrapper: install skills from this repository.
 #
 #   ./install.sh --tool auto
+#   ./install.sh --bash-env          # optional bash environment setup
 #
-# The real CLI lives in bin/awesome-skills (install, uninstall, list, doctor).
+# The real CLI lives in bin/awesome-skills (install, uninstall, list, doctor,
+# bash).
 
 set -eu
 
@@ -23,4 +25,12 @@ while [ -L "$_self" ]; do
 done
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$_self")" && pwd -P)
+
+case ${1:-} in
+  --bash-env)
+    shift
+    exec sh "$ROOT/shell/bash/install.sh" "$@"
+    ;;
+esac
+
 exec sh "$ROOT/bin/awesome-skills" install "$@"

@@ -1,0 +1,250 @@
+#!/bin/sh
+# Regression tests for the optional bash environment setup. Uses throwaway
+# HOME directories; --config-only and --dry-run keep the suite offline.
+#
+# Run: sh tests/test-bash-env.sh
+
+set -eu
+
+_self=$0
+case $_self in
+  */*) ;;
+  *) _self=$(command -v "$_self" 2>/dev/null || printf '%s\n' "$_self") ;;
+esac
+REPO=$(CDPATH= cd -- "$(dirname -- "$_self")/.." && pwd -P)
+INSTALL=$REPO/shell/bash/install.sh
+CLI=$REPO/bin/awesome-skills
+WRAPPER=$REPO/install.sh
+MARK_START='# >>> awesome-skills bash >>>'
+MARK_END='# <<< awesome-skills bash <<<'
+
+TESTROOT=$(mktemp -d "${TMPDIR:-/tmp}/awesome-skills-bash-test.XXXXXX")
+trap 'rm -rf "$TESTROOT"' EXIT HUP INT TERM
+
+PASS=0
+FAIL=0
+
+pass() {
+  PASS=$((PASS + 1))
+  printf 'ok   %s\n' "$1"
+}
+
+fail() {
+  FAIL=$((FAIL + 1))
+  printf 'FAIL %s\n' "$1"
+}
+
+run_home() {
+  _rh_home=$1
+  shift
+  HOME=$_rh_home \
+    XDG_CONFIG_HOME=$_rh_home/.config \
+    XDG_STATE_HOME=$_rh_home/.local/state \
+    "$INSTALL" "$@"
+}
+
+run_q() {
+  run_home "$@" >/dev/null 2>&1
+}
+
+run_out() {
+  run_home "$@" 2>&1
+}
+
+expect_ok() {
+  _desc=$1
+  shift
+  if "$@" >/dev/null 2>&1; then pass "$_desc"; else fail "$_desc"; fi
+}
+
+expect_fail() {
+  _desc=$1
+  shift
+  if "$@" >/dev/null 2>&1; then fail "$_desc"; else pass "$_desc"; fi
+}
+
+expect_file() {
+  if [ -f "$2" ]; then pass "$1"; else fail "$1 ($2 missing)"; fi
+}
+
+expect_absent() {
+  if [ -e "$2" ] || [ -L "$2" ]; then fail "$1 ($2 exists)"; else pass "$1"; fi
+}
+
+expect_contains() {
+  if grep -Fq "$2" "$3" 2>/dev/null; then pass "$1"; else fail "$1"; fi
+}
+
+expect_not_contains() {
+  if grep -Fq "$2" "$3" 2>/dev/null; then fail "$1"; else pass "$1"; fi
+}
+
+expect_count() {
+  _actual=$(grep -Fc "$2" "$3" 2>/dev/null || true)
+  [ -n "$_actual" ] || _actual=0
+  if [ "$_actual" = "$4" ]; then pass "$1"; else fail "$1 (got $_actual, want $4)"; fi
+}
+
+printf 'awesome-skills bash tests\n'
+printf 'repo: %s\n\n' "$REPO"
+
+# ---------------------------------------------------------------------------
+# 1. Config-only install
+# ---------------------------------------------------------------------------
+H1=$TESTROOT/h1
+mkdir -p "$H1"
+printf 'export KEEP=1\n' >"$H1/.bashrc"
+
+expect_ok "config: install" run_q "$H1" --config-only --with-ble --quiet
+expect_file "config: bashrc exists" "$H1/.bashrc"
+expect_contains "config: existing content kept" "export KEEP=1" "$H1/.bashrc"
+expect_contains "config: start marker" "$MARK_START" "$H1/.bashrc"
+expect_contains "config: end marker" "$MARK_END" "$H1/.bashrc"
+expect_contains "config: fzf hook" "fzf --bash" "$H1/.bashrc"
+expect_contains "config: zoxide hook" "zoxide init bash" "$H1/.bashrc"
+expect_contains "config: starship hook" "starship init bash" "$H1/.bashrc"
+expect_contains "config: ble.sh hook" "ble.sh" "$H1/.bashrc"
+expect_count "config: exactly one managed block" "$MARK_START" "$H1/.bashrc" 1
+expect_file "config: starship.toml" "$H1/.config/starship.toml"
+expect_contains "config: starship config marker" "Managed by awesome-skills" "$H1/.config/starship.toml"
+expect_absent "config: no user binaries installed" "$H1/.local/bin"
+
+# ---------------------------------------------------------------------------
+# 2. Idempotence
+# ---------------------------------------------------------------------------
+cp "$H1/.bashrc" "$TESTROOT/h1.before"
+expect_ok "idempotent: second install" run_q "$H1" --config-only --with-ble --quiet
+if cmp -s "$TESTROOT/h1.before" "$H1/.bashrc"; then
+  pass "idempotent: bashrc unchanged"
+else
+  fail "idempotent: bashrc changed"
+fi
+expect_count "idempotent: one marker after re-run" "$MARK_START" "$H1/.bashrc" 1
+
+# ---------------------------------------------------------------------------
+# 3. Status and backup
+# ---------------------------------------------------------------------------
+STATUS_OUT=$(run_out "$H1" --status)
+case $STATUS_OUT in
+  *"managed block"*) pass "status: reports managed block" ;;
+  *) fail "status: reports managed block" ;;
+esac
+
+BACKUP=$(find "$H1/.local/state/awesome-skills/bash/backups" -name '.bashrc' -print 2>/dev/null | sed -n '1p')
+if [ -n "$BACKUP" ] && grep -Fq 'export KEEP=1' "$BACKUP"; then
+  pass "backup: original bashrc saved"
+else
+  fail "backup: original bashrc saved"
+fi
+
+# ---------------------------------------------------------------------------
+# 4. --no-ble
+# ---------------------------------------------------------------------------
+H2=$TESTROOT/h2
+mkdir -p "$H2"
+expect_ok "no-ble: install" run_q "$H2" --config-only --no-ble --quiet
+expect_contains "no-ble: fzf still configured" "fzf --bash" "$H2/.bashrc"
+expect_not_contains "no-ble: no ble.sh hook" "ble.sh" "$H2/.bashrc"
+expect_count "no-ble: one managed block" "$MARK_START" "$H2/.bashrc" 1
+
+# ---------------------------------------------------------------------------
+# 5. Dry run changes nothing
+# ---------------------------------------------------------------------------
+H3=$TESTROOT/h3
+mkdir -p "$H3"
+printf 'export KEEP=3\n' >"$H3/.bashrc"
+cp "$H3/.bashrc" "$TESTROOT/h3.before"
+
+expect_ok "dry-run: succeeds" run_q "$H3" --config-only --dry-run --quiet
+if cmp -s "$TESTROOT/h3.before" "$H3/.bashrc"; then
+  pass "dry-run: bashrc unchanged"
+else
+  fail "dry-run: bashrc unchanged"
+fi
+expect_absent "dry-run: no starship config" "$H3/.config/starship.toml"
+expect_absent "dry-run: no state directory" "$H3/.local/state"
+
+# ---------------------------------------------------------------------------
+# 6. Existing starship config is never overwritten
+# ---------------------------------------------------------------------------
+H4=$TESTROOT/h4
+mkdir -p "$H4/.config"
+printf 'format = "custom"\n' >"$H4/.config/starship.toml"
+expect_ok "starship: install with existing config" run_q "$H4" --config-only --quiet
+expect_contains "starship: existing config kept" 'format = "custom"' "$H4/.config/starship.toml"
+expect_not_contains "starship: existing config not marked managed" \
+  "Managed by awesome-skills" "$H4/.config/starship.toml"
+
+# ---------------------------------------------------------------------------
+# 7. Missing .bashrc is created
+# ---------------------------------------------------------------------------
+H5=$TESTROOT/h5
+mkdir -p "$H5"
+expect_ok "missing: install without bashrc" run_q "$H5" --config-only --quiet
+expect_file "missing: bashrc created" "$H5/.bashrc"
+expect_contains "missing: managed block" "$MARK_START" "$H5/.bashrc"
+expect_not_contains "default: ble.sh is off" "ble.sh" "$H5/.bashrc"
+
+# ---------------------------------------------------------------------------
+# 8. Symlinked .bashrc keeps the link
+# ---------------------------------------------------------------------------
+H6=$TESTROOT/h6
+mkdir -p "$H6/dotfiles"
+printf 'export KEEP=6\n' >"$H6/dotfiles/bashrc"
+ln -s dotfiles/bashrc "$H6/.bashrc"
+expect_ok "symlink: install" run_q "$H6" --config-only --quiet
+if [ -L "$H6/.bashrc" ]; then
+  pass "symlink: .bashrc still a symlink"
+else
+  fail "symlink: .bashrc still a symlink"
+fi
+expect_contains "symlink: target has managed block" "$MARK_START" "$H6/dotfiles/bashrc"
+expect_contains "symlink: target keeps content" "export KEEP=6" "$H6/dotfiles/bashrc"
+
+# ---------------------------------------------------------------------------
+# 9. Uninstall removes only the managed block and managed starship config
+# ---------------------------------------------------------------------------
+expect_ok "uninstall: succeeds" run_q "$H1" --uninstall --quiet
+expect_not_contains "uninstall: marker removed" "$MARK_START" "$H1/.bashrc"
+expect_contains "uninstall: user content kept" "export KEEP=1" "$H1/.bashrc"
+expect_absent "uninstall: managed starship config removed" "$H1/.config/starship.toml"
+
+expect_ok "uninstall: user-owned starship config untouched" run_q "$H4" --uninstall --quiet
+expect_contains "uninstall: user starship config kept" 'format = "custom"' "$H4/.config/starship.toml"
+
+# ---------------------------------------------------------------------------
+# 10. CLI and wrapper dispatch
+# ---------------------------------------------------------------------------
+CLI_OUT=$(HOME=$H5 XDG_CONFIG_HOME=$H5/.config XDG_STATE_HOME=$H5/.local/state \
+  sh "$CLI" bash --status 2>&1)
+case $CLI_OUT in
+  *"managed block"*) pass "cli: awesome-skills bash dispatches" ;;
+  *) fail "cli: awesome-skills bash dispatches" ;;
+esac
+
+WRAPPER_OUT=$(sh "$WRAPPER" --bash-env --help 2>&1)
+case $WRAPPER_OUT in
+  *"--config-only"*) pass "wrapper: install.sh --bash-env dispatches" ;;
+  *) fail "wrapper: install.sh --bash-env dispatches" ;;
+esac
+
+HELP_OUT=$(run_out "$H5" --help)
+case $HELP_OUT in
+  *"--with-ble"*)
+    case $HELP_OUT in
+      *"--config-only"*) pass "help: documents the main options" ;;
+      *) fail "help: documents the main options" ;;
+    esac
+    ;;
+  *) fail "help: documents the main options" ;;
+esac
+
+# ---------------------------------------------------------------------------
+# 11. Fail closed
+# ---------------------------------------------------------------------------
+expect_fail "errors: unknown option" run_q "$H5" --nope
+expect_fail "errors: status and uninstall conflict" run_q "$H5" --status --uninstall
+expect_fail "errors: unexpected argument" run_q "$H5" extra
+
+printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
+[ "$FAIL" -eq 0 ]
