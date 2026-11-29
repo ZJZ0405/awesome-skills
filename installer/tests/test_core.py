@@ -36,7 +36,9 @@ ENV_KEYS = (
 
 class Sandbox(unittest.TestCase):
     def setUp(self) -> None:
-        self.tmp = Path(tempfile.mkdtemp(prefix="awesome-py-test-"))
+        # macOS resolves /var to /private/var; use the real path so assertions
+        # against the installer's resolved paths compare correctly.
+        self.tmp = Path(tempfile.mkdtemp(prefix="awesome-py-test-")).resolve()
         self.home = self.tmp / "home"
         self.project = self.tmp / "project"
         self.bin = self.tmp / "bin"
@@ -155,7 +157,7 @@ class TestRealTable(unittest.TestCase):
 
     def setUp(self) -> None:
         self.root = Path(__file__).resolve().parents[2]
-        self.tmp = Path(tempfile.mkdtemp(prefix="awesome-py-real-"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="awesome-py-real-")).resolve()
         self._env = {key: os.environ.get(key) for key in ENV_KEYS}
         os.environ["HOME"] = str(self.tmp / "home")
         os.environ["USERPROFILE"] = str(self.tmp / "home")
@@ -767,7 +769,7 @@ class TestCompletion(Sandbox):
 
 class TestSwap(unittest.TestCase):
     def test_failed_swap_restores_the_original(self) -> None:
-        tmp = Path(tempfile.mkdtemp(prefix="awesome-swap-"))
+        tmp = Path(tempfile.mkdtemp(prefix="awesome-swap-")).resolve()
         try:
             dest = tmp / "dest"
             dest.mkdir()
