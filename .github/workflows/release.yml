@@ -24,6 +24,19 @@ jobs:
           sh tests/test-bash-env.sh
           PYTHONPATH=installer/src python3 -m unittest discover -s installer/tests
 
+      - name: Build bash offline payload
+        run: sh scripts/fetch-bash-offline.sh --all
+
+      - name: Smoke-test offline bash payload
+        run: |
+          TMP=$(mktemp -d)
+          HOME="$TMP" XDG_CONFIG_HOME="$TMP/.config" XDG_STATE_HOME="$TMP/.local/state" \
+            ./bin/awesome-skills bash --offline --with-ble --quiet
+          test -x "$TMP/.local/bin/starship"
+          test -f "$TMP/.local/share/awesome-skills/blesh/ble.sh"
+          "$TMP/.local/bin/starship" --version
+          rm -rf "$TMP"
+
       - name: Build offline bundle
         run: sh scripts/pack.sh --zip
 

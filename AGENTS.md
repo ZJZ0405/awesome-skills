@@ -12,9 +12,10 @@ never replaces or slows down the shell path.
 - `vendor/<name>/` — complete upstream source checkouts that keep their own
   installation flow. The installer ignores them; `scripts/pack.sh` includes them.
   Provenance lives in `vendor/sources.json`, not in the skills catalog.
-- `shell/bash/` — optional, networked bash environment setup behind
-  `awesome-skills bash`. It is separate from skill installation, defaults to a
-  VS Code-safe core, and supports `--config-only`/`--dry-run`.
+- `shell/bash/` — optional bash environment setup behind `awesome-skills bash`.
+  It is separate from skill installation, defaults to a VS Code-safe core, and
+  supports `--config-only`/`--dry-run` plus `--offline` for a local payload.
+  `scripts/fetch-bash-offline.sh` builds the per-architecture payload.
 - `upstreams.json` — reviewed upstream whitelist; `upstreams.lock.json` — resolved
   commits and per-file SHA-256. Vendored skills are read-only; edit the config and
   re-run the sync, not the copy under `skills/`.
@@ -25,7 +26,8 @@ never replaces or slows down the shell path.
 - `installer/` — optional Python installer (3.9+, stdlib only): registry from
   `lib/agents.tsv`, shared hub, state manifest, drift checks, and a clack-style TTY guide.
   Launcher: `installer/bin/awesome-skills-py`. Design: `docs/python-installer.md`.
-- `scripts/` — maintainer tooling. Python 3 standard library only.
+- `scripts/` — maintainer tooling. Python 3 standard library only, plus small
+  POSIX shell helpers (`pack.sh`, `fetch-bash-offline.sh`).
 - `tests/test-install.sh` — installer regression tests; runs against a temp HOME.
 - `tests/test-bash-env.sh` — bash environment tests; temp HOME, config-only/offline.
 - `installer/tests/test_core.py` — Python installer tests; temp HOME + fixture repo.
@@ -44,6 +46,7 @@ python3 scripts/catalog.py --check
 python3 scripts/sync_upstreams.py --dry-run  # upstream plan, writes nothing
 python3 scripts/sync_upstreams.py --check    # is upstream HEAD newer than the lock?
 ./scripts/pack.sh                 # build the offline bundle
+sh scripts/fetch-bash-offline.sh --all  # build bash payloads (network)
 sh -n bin/awesome-skills          # syntax check
 ```
 
@@ -60,8 +63,9 @@ Run `sh tests/test-install.sh` after any change to `bin/awesome-skills`,
   macOS/Linux machine. This applies to `install`, `uninstall`, `list`, `doctor`,
   and `tools` in `bin/awesome-skills`, plus `install.sh`; `installer/` is the
   optional Python 3.9+ stdlib port and must never be required by them. The
-  opt-in `awesome-skills bash` command lives in `shell/bash/` and is the only
-  networked path; keep it separate and make `--config-only` truly offline.
+  opt-in `awesome-skills bash` command lives in `shell/bash/`; its normal mode
+  and `scripts/fetch-bash-offline.sh` may use the network. Keep `--offline` and
+  `--config-only` truly network-free, and keep the payload checksums mandatory.
 - **Shared installer behaviour**: keep `installer/` compatible with
   `lib/agents.tsv`, the hub layout, and the shell installer's
   `manifest.tsv`/marker conventions. Destructive changes need tests in both

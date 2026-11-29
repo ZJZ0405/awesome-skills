@@ -10,6 +10,9 @@
 # Options:
 #   -n, --dry-run      Print actions; change nothing.
 #       --config-only  Only write ~/.bashrc and starship.toml; no network.
+#       --offline[=DIR] Install from a local payload; no network. Defaults to
+#                       shell/bash/offline/<arch>; build with
+#                       scripts/fetch-bash-offline.sh.
 #       --no-system    Skip the system package manager.
 #       --with-ble     Also install and source ble.sh (zsh-like editing).
 #       --no-ble       Explicitly disable ble.sh (default; VS Code safe).
@@ -21,7 +24,8 @@
 #
 # Default mode uses the network for: the system package manager and the
 # starship release tarball. --with-ble adds a shallow clone of ble.sh. Use
-# --config-only when the machine is offline or the change must be reviewed.
+# --offline for a fully local install, or --config-only when the machine is
+# offline and the tools are already installed.
 
 set -eu
 
@@ -65,6 +69,14 @@ WITH_BLE=0
 QUIET=0
 STATUS=0
 UNINSTALL=0
+OFFLINE=0
+OFFLINE_DIR=
+
+case $(uname -m 2>/dev/null || printf unknown) in
+  x86_64|amd64) ARCH=x86_64 ;;
+  aarch64|arm64) ARCH=aarch64 ;;
+  *) ARCH=$(uname -m 2>/dev/null || printf unknown) ;;
+esac
 
 TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/awesome-skills-bash.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
@@ -126,6 +138,8 @@ USAGE
 OPTIONS
   -n, --dry-run      Print actions; change nothing.
       --config-only  Only write ~/.bashrc and starship.toml; no network.
+      --offline[=DIR] Install from a local payload; no network. Default:
+                     shell/bash/offline/<arch>.
       --no-system    Skip the system package manager.
       --with-ble     Also install and source ble.sh (zsh-like editing).
       --no-ble       Explicitly disable ble.sh (default; VS Code safe).
@@ -145,14 +159,17 @@ WHAT IT INSTALLS
     a clearly marked block in ~/.bashrc
     ~/.config/starship.toml only when no starship config exists yet
 
-  Default mode needs network access. Use --config-only for an offline setup,
-  or --no-system when packages are managed separately. The regular
+  Default mode needs network access. Use --offline to install the same set
+  from a local payload (built by scripts/fetch-bash-offline.sh), or
+  --config-only when the tools are already installed. The regular
   \`awesome-skills install\` command never uses the network.
 
 EXAMPLES
   awesome-skills bash --dry-run
   awesome-skills bash                     # VS Code-safe core
   awesome-skills bash --with-ble          # add syntax highlighting/autosuggestions
+  awesome-skills bash --offline           # use bundled local payload
+  awesome-skills bash --offline=/media/usb/bash-offline
   awesome-skills bash --no-ble            # explicit default (VS Code safe)
   awesome-skills bash --config-only
   awesome-skills bash --status
@@ -211,6 +228,117 @@ as_root() {
   fi
 }
 
+sha256_file() {
+  if have sha256sum; then
+    sha256sum "$1" | awk '{print $1}'
+  elif have shasum; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    die "need sha256sum or shasum to verify the offline payload"
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# Offline payload
+# ---------------------------------------------------------------------------
+
+verify_offline_bundle() {
+  [ -n "$OFFLINE_DIR" ] || die "offline payload directory is empty"
+  [ -d "$OFFLINE_DIR" ] || die "offline payload not found: $OFFLINE_DIR"
+  [ -f "$OFFLINE_DIR/manifest.tsv" ] || die "missing manifest: $OFFLINE_DIR/manifest.tsv"
+  case $(uname -s 2>/dev/null || printf unknown) in
+    Linux) ;;
+    *) warn "offline payload contains Linux binaries; this machine is not Linux" ;;
+  esac
+
+  _vo_count=0
+  _vo_tab=$(printf '\t')
+  while IFS=$_vo_tab read -r _vo_path _vo_hash _vo_arch _vo_version; do
+    case $_vo_path in
+      ''|'#'*) continue ;;
+      /*|..|../*|*/..|*/../*)
+        die "unsafe path in offline manifest: $_vo_path"
+        ;;
+    esac
+    if [ "$_vo_arch" != "any" ] && [ "$_vo_arch" != "$ARCH" ]; then
+      die "offline payload is for $_vo_arch, this machine is $ARCH"
+    fi
+    [ -f "$OFFLINE_DIR/$_vo_path" ] || die "offline payload missing: $_vo_path"
+    if [ "$DRY_RUN" = 1 ]; then
+      say "  verify $_vo_path"
+    else
+      _vo_actual=$(sha256_file "$OFFLINE_DIR/$_vo_path")
+      [ "$_vo_actual" = "$_vo_hash" ] ||
+        die "checksum mismatch: $_vo_path"
+    fi
+    _vo_count=$((_vo_count + 1))
+  done <"$OFFLINE_DIR/manifest.tsv"
+
+  [ "$_vo_count" -gt 0 ] || die "offline manifest is empty: $OFFLINE_DIR/manifest.tsv"
+  if [ "$DRY_RUN" = 1 ]; then
+    say "  offline payload: $(pretty "$OFFLINE_DIR") ($_vo_count files)"
+  fi
+  return 0
+}
+
+install_offline_bin() {
+  _iob_name=$1
+  _iob_src=$OFFLINE_DIR/bin/$_iob_name
+  if [ ! -f "$_iob_src" ]; then
+    warn "offline payload has no bin/$_iob_name; skipping"
+    return 0
+  fi
+  if [ "$DRY_RUN" = 1 ]; then
+    say "  copy  $(pretty "$_iob_src") -> $(pretty "$LOCAL_BIN")/$_iob_name"
+    return 0
+  fi
+  mkdir -p "$LOCAL_BIN"
+  if [ -e "$LOCAL_BIN/$_iob_name" ] || [ -L "$LOCAL_BIN/$_iob_name" ]; then
+    backup_file "$LOCAL_BIN/$_iob_name"
+    rm -f "$LOCAL_BIN/$_iob_name"
+  fi
+  cp "$_iob_src" "$LOCAL_BIN/$_iob_name"
+  chmod 755 "$LOCAL_BIN/$_iob_name"
+  ok "$_iob_name: $(pretty "$LOCAL_BIN/$_iob_name")"
+}
+
+install_offline_tree() {
+  _iot_name=$1
+  _iot_src=$OFFLINE_DIR/$_iot_name
+  _iot_dest=$HOME/.local/share/awesome-skills/$_iot_name
+  if [ ! -d "$_iot_src" ]; then
+    warn "offline payload has no $_iot_name/; skipping"
+    return 0
+  fi
+  if [ "$DRY_RUN" = 1 ]; then
+    say "  copy  $(pretty "$_iot_src") -> $(pretty "$_iot_dest")"
+    return 0
+  fi
+  if [ -e "$_iot_dest" ] || [ -L "$_iot_dest" ]; then
+    _iot_ts=$(date +%Y%m%d-%H%M%S)-$$
+    _iot_backup=$STATE_DIR/backups/$_iot_ts/offline-$_iot_name
+    mkdir -p "$(dirname "$_iot_backup")"
+    mv "$_iot_dest" "$_iot_backup"
+    info "backup: $(pretty "$_iot_backup")"
+  fi
+  mkdir -p "$(dirname "$_iot_dest")"
+  cp -R "$_iot_src" "$_iot_dest"
+  printf 'source=awesome-skills offline payload\n' >"$_iot_dest/.awesome-skills-managed"
+  ok "$_iot_name: $(pretty "$_iot_dest")"
+}
+
+install_offline() {
+  install_offline_bin starship
+  install_offline_bin fzf
+  install_offline_bin zoxide
+  install_offline_tree bash-completion
+  if [ "$WITH_BLE" = 1 ]; then
+    install_offline_tree blesh
+  else
+    info "ble.sh: skipped (use --with-ble to enable)"
+  fi
+}
+
 # ---------------------------------------------------------------------------
 # Packages
 # ---------------------------------------------------------------------------
@@ -227,6 +355,10 @@ pkg_install_group() {
 }
 
 install_packages() {
+  if [ "$OFFLINE" = 1 ]; then
+    info "packages: skipped (offline payload)"
+    return 0
+  fi
   if [ "$CONFIG_ONLY" = 1 ]; then
     info "packages: skipped (--config-only)"
     return 0
@@ -339,6 +471,7 @@ install_starship() {
 
 install_ble() {
   [ "$CONFIG_ONLY" = 1 ] && return 0
+  [ "$OFFLINE" = 1 ] && return 0
   if [ "$WITH_BLE" = 0 ]; then
     info "ble.sh: skipped (use --with-ble to enable)"
     return 0
@@ -443,8 +576,10 @@ render_block() {
   cat <<'EOF'
 export PATH="$HOME/.local/bin:$PATH"
 
-# bash-completion (usually loaded by the distro already)
-if [ -f /usr/share/bash-completion/bash_completion ]; then
+# bash-completion (offline payload first, then the distro copy)
+if [ -f "$HOME/.local/share/awesome-skills/bash-completion/bash_completion" ]; then
+  . "$HOME/.local/share/awesome-skills/bash-completion/bash_completion"
+elif [ -f /usr/share/bash-completion/bash_completion ]; then
   . /usr/share/bash-completion/bash_completion
 elif [ -f /etc/bash_completion ]; then
   . /etc/bash_completion
@@ -476,7 +611,9 @@ EOF
     cat <<'EOF'
 
 # ble.sh must be sourced last; use --no-ble if VS Code shell integration breaks
-if [ -f "$HOME/.local/share/blesh/ble.sh" ]; then
+if [ -f "$HOME/.local/share/awesome-skills/blesh/ble.sh" ]; then
+  . "$HOME/.local/share/awesome-skills/blesh/ble.sh"
+elif [ -f "$HOME/.local/share/blesh/ble.sh" ]; then
   . "$HOME/.local/share/blesh/ble.sh"
 elif [ -f "$HOME/.local/share/ble.sh/ble.sh" ]; then
   . "$HOME/.local/share/ble.sh/ble.sh"
@@ -556,12 +693,16 @@ cmd_status() {
   for _cmd in starship fzf zoxide; do
     if have "$_cmd"; then
       ok "$_cmd: $(command -v "$_cmd")"
+    elif [ -x "$LOCAL_BIN/$_cmd" ]; then
+      info "$_cmd: $(pretty "$LOCAL_BIN/$_cmd") (not on PATH yet)"
     else
       warn "$_cmd: missing"
     fi
   done
 
-  if [ -f "$BLE_INSTALL/ble.sh" ]; then
+  if [ -f "$HOME/.local/share/awesome-skills/blesh/ble.sh" ]; then
+    ok "ble.sh: $(pretty "$HOME/.local/share/awesome-skills/blesh") (offline payload)"
+  elif [ -f "$BLE_INSTALL/ble.sh" ]; then
     ok "ble.sh: $(pretty "$BLE_INSTALL")"
   elif [ -f "$BLE_REPO/ble.sh" ]; then
     info "ble.sh: checkout at $(pretty "$BLE_REPO") (not make-installed)"
@@ -569,7 +710,9 @@ cmd_status() {
     warn "ble.sh: missing"
   fi
 
-  if [ -f /usr/share/bash-completion/bash_completion ] || [ -f /etc/bash_completion ]; then
+  if [ -f "$HOME/.local/share/awesome-skills/bash-completion/bash_completion" ]; then
+    ok "bash-completion: $(pretty "$HOME/.local/share/awesome-skills/bash-completion") (offline payload)"
+  elif [ -f /usr/share/bash-completion/bash_completion ] || [ -f /etc/bash_completion ]; then
     ok "bash-completion: installed"
   else
     warn "bash-completion: missing"
@@ -610,6 +753,19 @@ cmd_uninstall() {
     fi
   fi
 
+  for _ut in bash-completion blesh; do
+    _ut_path=$HOME/.local/share/awesome-skills/$_ut
+    if [ -f "$_ut_path/.awesome-skills-managed" ]; then
+      if [ "$DRY_RUN" = 1 ]; then
+        say "  remove $(pretty "$_ut_path")"
+      else
+        rm -rf "$_ut_path"
+        ok "removed $(pretty "$_ut_path")"
+      fi
+    fi
+  done
+  [ "$DRY_RUN" = 1 ] || rmdir "$HOME/.local/share/awesome-skills" 2>/dev/null || true
+
   say ""
   info "Binaries and system packages were left installed."
   info "Remove them with your package manager if you no longer need them."
@@ -624,12 +780,21 @@ cmd_install() {
   info "bashrc: $(pretty "$BASHRC")"
   info "mode:   $([ "$CONFIG_ONLY" = 1 ] && printf 'config-only' || printf 'install')"
   info "ble:    $([ "$WITH_BLE" = 1 ] && printf 'on' || printf 'off')"
+  [ "$OFFLINE" = 1 ] && info "offline: $(pretty "$OFFLINE_DIR")"
   say ""
 
-  install_packages
-  install_starship
-  install_ble
-  install_config
+  if [ "$CONFIG_ONLY" = 1 ]; then
+    install_config
+  elif [ "$OFFLINE" = 1 ]; then
+    verify_offline_bundle
+    install_offline
+    install_config
+  else
+    install_packages
+    install_starship
+    install_ble
+    install_config
+  fi
 
   if [ "$DRY_RUN" = 1 ]; then
     say ""
@@ -647,10 +812,10 @@ cmd_install() {
   if ! have starship && [ ! -x "$LOCAL_BIN/starship" ]; then
     warn "starship is not on PATH; the .bashrc block will skip it."
   fi
-  if ! have fzf; then
+  if ! have fzf && [ ! -x "$LOCAL_BIN/fzf" ]; then
     warn "fzf is not on PATH; the .bashrc block will skip it."
   fi
-  if ! have zoxide; then
+  if ! have zoxide && [ ! -x "$LOCAL_BIN/zoxide" ]; then
     warn "zoxide is not on PATH; the .bashrc block will skip it."
   fi
 }
@@ -670,6 +835,20 @@ while [ $# -gt 0 ]; do
       ;;
     --config-only)
       CONFIG_ONLY=1
+      shift
+      ;;
+    --offline)
+      OFFLINE=1
+      if [ $# -ge 2 ] && [ "${2#-}" = "$2" ]; then
+        OFFLINE_DIR=$2
+        shift 2
+      else
+        shift
+      fi
+      ;;
+    --offline=*)
+      OFFLINE=1
+      OFFLINE_DIR=${1#*=}
       shift
       ;;
     --no-system)
@@ -715,6 +894,21 @@ done
 
 if [ "$STATUS" = 1 ] && [ "$UNINSTALL" = 1 ]; then
   die "choose one of --status or --uninstall"
+fi
+
+if [ "$OFFLINE" = 1 ]; then
+  NO_SYSTEM=1
+  if [ -z "$OFFLINE_DIR" ]; then
+    if [ -f "$ROOT/shell/bash/offline/manifest.tsv" ]; then
+      OFFLINE_DIR=$ROOT/shell/bash/offline
+    else
+      OFFLINE_DIR=$ROOT/shell/bash/offline/$ARCH
+    fi
+  fi
+  case $OFFLINE_DIR in
+    /*) ;;
+    *) OFFLINE_DIR=$(pwd)/$OFFLINE_DIR ;;
+  esac
 fi
 
 case $BASHRC in

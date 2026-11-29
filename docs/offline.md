@@ -7,8 +7,16 @@ Claude Code、Codex、Cursor、Gemini CLI、Copilot、OpenCode 等 agent。
 只使用零依赖的 `bin/awesome-skills`。
 
 > `awesome-skills bash` 是另一个可选命令，用来配置 bash 交互环境（starship、
-> fzf、zoxide 等），默认会联网。它不参与技能安装；离线机器跳过它，或用
-> `./bin/awesome-skills bash --config-only` 只写配置、不下载、不装包。
+> fzf、zoxide 等），默认会联网。它不参与技能安装。Release 包已经包含
+> x86_64/aarch64 的离线 payload，离线机器可以直接：
+>
+> ```sh
+> ./bin/awesome-skills bash --offline --with-ble
+> ```
+>
+> 如果使用源码 checkout，先在联网机器运行
+> `sh scripts/fetch-bash-offline.sh --all`，再把整个目录带过去。只想写配置、
+> 不装任何工具时用 `./bin/awesome-skills bash --config-only`。
 
 ## 1. 在联网机器上打包
 
@@ -22,8 +30,8 @@ git log -1 --oneline          # 记下版本，方便回滚
 产物：
 
 ```text
-dist/awesome-skills-0.5.1.tar.gz
-dist/awesome-skills-0.5.1.tar.gz.sha256
+dist/awesome-skills-0.6.0.tar.gz
+dist/awesome-skills-0.6.0.tar.gz.sha256
 ```
 
 `pack.sh` 会排除 `.git`、`dist/`、缓存和本机 `.agents/`，不会把开发环境带过去。
@@ -40,17 +48,17 @@ U 盘或 `scp`。
 Linux：
 
 ```sh
-sha256sum -c awesome-skills-0.5.1.tar.gz.sha256
-tar xzf awesome-skills-0.5.1.tar.gz
-cd awesome-skills-0.5.1
+sha256sum -c awesome-skills-0.6.0.tar.gz.sha256
+tar xzf awesome-skills-0.6.0.tar.gz
+cd awesome-skills-0.6.0
 ```
 
 macOS：
 
 ```sh
-shasum -a 256 -c awesome-skills-0.5.1.tar.gz.sha256
-tar xzf awesome-skills-0.5.1.tar.gz
-cd awesome-skills-0.5.1
+shasum -a 256 -c awesome-skills-0.6.0.tar.gz.sha256
+tar xzf awesome-skills-0.6.0.tar.gz
+cd awesome-skills-0.6.0
 ```
 
 没有 `sha256sum`/`shasum` 时，至少确认文件大小与来源，并在可信介质上传输。

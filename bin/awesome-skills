@@ -152,6 +152,7 @@ BASH OPTIONS
   The bash command is optional and separate from skill installation:
     --dry-run      Print actions; change nothing.
     --config-only  Only write ~/.bashrc and starship.toml; no network.
+    --offline[=DIR] Install from a local payload; no network.
     --no-system    Skip the system package manager.
     --with-ble     Also install/source ble.sh (zsh-like editing).
     --no-ble       Explicitly disable ble.sh (default; VS Code safe).

@@ -85,6 +85,14 @@ expect_count() {
   if [ "$_actual" = "$4" ]; then pass "$1"; else fail "$1 (got $_actual, want $4)"; fi
 }
 
+hash_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  else
+    shasum -a 256 "$1" | awk '{print $1}'
+  fi
+}
+
 printf 'awesome-skills bash tests\n'
 printf 'repo: %s\n\n' "$REPO"
 
@@ -265,7 +273,67 @@ expect_contains "full: bashrc loads ble.sh" "ble.sh must be sourced last" "$H7/.
 expect_count "full: one managed block" "$MARK_START" "$H7/.bashrc" 1
 
 # ---------------------------------------------------------------------------
-# 11. CLI and wrapper dispatch
+# 11. Offline payload
+# ---------------------------------------------------------------------------
+H8=$TESTROOT/h8
+OFF=$TESTROOT/offline
+mkdir -p "$H8" "$OFF/bin" "$OFF/bash-completion" "$OFF/blesh"
+
+printf '#!/bin/sh\necho "starship 9.9.9"\n' >"$OFF/bin/starship"
+printf '#!/bin/sh\necho "fzf 9.9.9"\n' >"$OFF/bin/fzf"
+printf '#!/bin/sh\necho "zoxide 9.9.9"\n' >"$OFF/bin/zoxide"
+printf '# fake bash completion\n' >"$OFF/bash-completion/bash_completion"
+printf '# fake ble.sh\n' >"$OFF/blesh/ble.sh"
+chmod +x "$OFF/bin/starship" "$OFF/bin/fzf" "$OFF/bin/zoxide"
+
+case $(uname -m) in
+  x86_64|amd64) OFF_ARCH=x86_64 ;;
+  aarch64|arm64) OFF_ARCH=aarch64 ;;
+  *) OFF_ARCH=$(uname -m) ;;
+esac
+
+{
+  printf '# test offline bundle\n'
+  printf '# arch=%s\n' "$OFF_ARCH"
+  printf 'bin/starship\t%s\t%s\t9.9.9\n' "$(hash_of "$OFF/bin/starship")" "$OFF_ARCH"
+  printf 'bin/fzf\t%s\t%s\t9.9.9\n' "$(hash_of "$OFF/bin/fzf")" "$OFF_ARCH"
+  printf 'bin/zoxide\t%s\t%s\t9.9.9\n' "$(hash_of "$OFF/bin/zoxide")" "$OFF_ARCH"
+  printf 'bash-completion/bash_completion\t%s\tany\t9.9.9\n' "$(hash_of "$OFF/bash-completion/bash_completion")"
+  printf 'blesh/ble.sh\t%s\tany\t9.9.9\n' "$(hash_of "$OFF/blesh/ble.sh")"
+} >"$OFF/manifest.tsv"
+
+expect_ok "offline: install" \
+  env HOME="$H8" XDG_CONFIG_HOME="$H8/.config" XDG_STATE_HOME="$H8/.local/state" \
+  "$INSTALL" --offline="$OFF" --with-ble --quiet
+expect_file "offline: starship" "$H8/.local/bin/starship"
+expect_file "offline: fzf" "$H8/.local/bin/fzf"
+expect_file "offline: zoxide" "$H8/.local/bin/zoxide"
+expect_file "offline: bash-completion" "$H8/.local/share/awesome-skills/bash-completion/bash_completion"
+expect_file "offline: ble.sh" "$H8/.local/share/awesome-skills/blesh/ble.sh"
+expect_contains "offline: bashrc uses payload completion" \
+  "awesome-skills/bash-completion/bash_completion" "$H8/.bashrc"
+expect_contains "offline: bashrc uses payload ble.sh" \
+  "awesome-skills/blesh/ble.sh" "$H8/.bashrc"
+
+BAD=$TESTROOT/offline-bad
+cp -R "$OFF" "$BAD"
+printf 'tamper\n' >>"$BAD/bin/fzf"
+H9=$TESTROOT/h9
+mkdir -p "$H9"
+expect_fail "offline: checksum mismatch is refused" \
+  env HOME="$H9" XDG_CONFIG_HOME="$H9/.config" XDG_STATE_HOME="$H9/.local/state" \
+  "$INSTALL" --offline="$BAD" --quiet
+expect_absent "offline: checksum failure writes no config" "$H9/.bashrc"
+
+expect_ok "offline: uninstall removes payload trees" \
+  env HOME="$H8" XDG_CONFIG_HOME="$H8/.config" XDG_STATE_HOME="$H8/.local/state" \
+  "$INSTALL" --uninstall --quiet
+expect_absent "offline: bash-completion tree removed" "$H8/.local/share/awesome-skills/bash-completion"
+expect_absent "offline: ble.sh tree removed" "$H8/.local/share/awesome-skills/blesh"
+expect_file "offline: binaries left installed" "$H8/.local/bin/starship"
+
+# ---------------------------------------------------------------------------
+# 12. CLI and wrapper dispatch
 # ---------------------------------------------------------------------------
 CLI_OUT=$(HOME=$H5 XDG_CONFIG_HOME=$H5/.config XDG_STATE_HOME=$H5/.local/state \
   sh "$CLI" bash --status 2>&1)

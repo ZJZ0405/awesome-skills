@@ -9,7 +9,7 @@
 - **标准格式** — 每个技能是 `skills/<name>/SKILL.md`，与 [Agent Skills](https://agentskills.io) 生态和 `npx skills` 兼容。
 - **可审计** — 安装清单、上游 lock、备份目录、`--dry-run`、`doctor`；绝不静默覆盖别人的文件。
 - **可搬运** — `scripts/pack.sh` 生成带 SHA-256 的 tar.gz，U 盘/内网拷贝后直接安装。
-- **可选 bash 环境** — `awesome-skills bash` 为远程 Linux 配好 bash-completion、fzf、zoxide、starship（可选 ble.sh）；它和技能安装分开，只有这个命令会联网。
+- **可选 bash 环境** — `awesome-skills bash` 为远程 Linux 配好 bash-completion、fzf、zoxide、starship（可选 ble.sh）；它和技能安装分开，支持 `--offline` 本地 payload，只有在线模式会联网。
 
 仓库目前带 17 个技能：2 个原创示例（`handoff`、`shell-review`）+ 15 个收录技能，
 覆盖画图、论文阅读、实验分析、前端、MCP、测试等。第三方技能由白名单和 lock 同步
@@ -28,16 +28,16 @@ git clone git@github.com:ZJZ0405/awesome-skills.git
 # 没有 SSH key 时：git clone https://github.com/ZJZ0405/awesome-skills.git
 cd awesome-skills
 ./scripts/pack.sh
-# dist/awesome-skills-0.5.1.tar.gz
-# dist/awesome-skills-0.5.1.tar.gz.sha256
+# dist/awesome-skills-0.6.0.tar.gz
+# dist/awesome-skills-0.6.0.tar.gz.sha256
 ```
 
 把这两个文件拷到离线机器，然后：
 
 ```sh
-shasum -a 256 -c awesome-skills-0.5.1.tar.gz.sha256   # Linux 用 sha256sum -c
-tar xzf awesome-skills-0.5.1.tar.gz
-cd awesome-skills-0.5.1
+shasum -a 256 -c awesome-skills-0.6.0.tar.gz.sha256   # Linux 用 sha256sum -c
+tar xzf awesome-skills-0.6.0.tar.gz
+cd awesome-skills-0.6.0
 ./install.sh --tool auto
 ```
 
@@ -94,6 +94,7 @@ fzf + zoxide + starship**，对 VS Code 的 shell integration 最安全；加
 ./bin/awesome-skills bash --dry-run       # 先看计划
 ./bin/awesome-skills bash                 # 安装/刷新（默认不含 ble.sh）
 ./bin/awesome-skills bash --with-ble      # 加 ble.sh
+./bin/awesome-skills bash --offline       # 用本地 payload 离线安装
 ./bin/awesome-skills bash --config-only   # 只写 .bashrc / starship.toml，不联网
 ./bin/awesome-skills bash --no-system     # 跳过系统包管理器
 ./bin/awesome-skills bash --status
@@ -102,9 +103,10 @@ fzf + zoxide + starship**，对 VS Code 的 shell integration 最安全；加
 
 它会在 `~/.bashrc` 末尾写入一段带标记的配置，修改前自动备份；已存在的
 `~/.config/starship.toml` 不会被覆盖。默认会使用系统包管理器并下载 starship，
-**只有这个命令会联网**，`install.sh` 的技能安装流程仍然完全离线。VS Code 用户
-不需要改登录 shell，直接用 bash profile 即可。完整说明见
-[shell/bash/README.md](shell/bash/README.md)。
+**只有这个命令会联网**，`install.sh` 的技能安装流程仍然完全离线。Release 包里
+已经带了 x86_64/aarch64 的离线 payload；自己打包时运行
+`sh scripts/fetch-bash-offline.sh --all`。VS Code 用户不需要改登录 shell，直接用
+bash profile 即可。完整说明见 [shell/bash/README.md](shell/bash/README.md)。
 
 ## 安装到哪些工具
 
@@ -305,8 +307,8 @@ git pull && ./install.sh --tool auto
 - 支持 macOS、Linux、WSL、Git Bash。Git Bash/MSYS 下会自动改用 `--copy`。
 - 文件系统不支持软链时，先 `./bin/awesome-skills doctor` 看提示，再用 `--copy`。
 - 校验包完整性：
-  - Linux：`sha256sum -c awesome-skills-0.5.1.tar.gz.sha256`
-  - macOS：`shasum -a 256 -c awesome-skills-0.5.1.tar.gz.sha256`
+  - Linux：`sha256sum -c awesome-skills-0.6.0.tar.gz.sha256`
+  - macOS：`shasum -a 256 -c awesome-skills-0.6.0.tar.gz.sha256`
 - 没有 Python 也能安装；Python 3 只在**维护仓库**（校验/生成目录/导入）和**可选的
   Python 安装器**（`installer/`）时需要。
 
