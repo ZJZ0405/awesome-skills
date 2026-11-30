@@ -51,6 +51,7 @@ VERSIONS_FILE=${AWESOME_EXTRAS_VERSIONS:-$ROOT/extras/versions.env}
 
 BIN=${BIN:-$HOME/.local/bin}
 OPENRESEARCH_DIR=${OPENRESEARCH_DIR:-$HOME/.local/share/awesome-skills/openresearch}
+WHO_ATE_DIR=${WHO_ATE_DIR:-$HOME/.local/share/awesome-skills/who-ate-my-flops}
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}/awesome-skills/extras
 STATE=$DATA/state.tsv
 BACKUPS=$DATA/backups
@@ -118,20 +119,21 @@ USAGE
   awesome-skills extras uninstall [NAMES] [options]
 
 NAMES
-  rtk, worktrunk, openresearch, or all (default: all)
+  rtk, worktrunk, openresearch, who-ate-my-flops, or all (default: all)
 
 OPTIONS
   --bin DIR                 binary directory (default: ~/.local/bin)
   --openresearch-dir DIR    OpenResearch source/build directory
+  --who-ate-dir DIR         who-ate-my-flops source directory
   --build                   run pnpm/cargo after staging OpenResearch
   --dry-run                 print the plan; change nothing
-  --force                   replace an existing OpenResearch checkout
+  --force                   replace an existing staged source checkout
   --quiet                   only warnings and errors
   -h, --help
 
 rtk/worktrunk are copied from extras/manifest.tsv (built by
-scripts/fetch-extras.sh --all). OpenResearch is copied from
-vendor/OpenResearch; --build follows its upstream pnpm + cargo flow.
+scripts/fetch-extras.sh --all). OpenResearch and who-ate-my-flops are copied
+from vendor/; OpenResearch --build follows its upstream pnpm + cargo flow.
 EOF
 }
 
@@ -146,9 +148,9 @@ normalize_names() {
     _nn_name=$(printf '%s' "$_nn_name" | tr -d ' ')
     case $_nn_name in
       '') ;;
-      all) _nn_out="$_nn_out rtk worktrunk openresearch" ;;
-      rtk|worktrunk|openresearch) _nn_out="$_nn_out $_nn_name" ;;
-      *) die "unknown extra: $_nn_name (choose rtk, worktrunk, openresearch, all)" ;;
+      all) _nn_out="$_nn_out rtk worktrunk openresearch who-ate-my-flops" ;;
+      rtk|worktrunk|openresearch|who-ate-my-flops) _nn_out="$_nn_out $_nn_name" ;;
+      *) die "unknown extra: $_nn_name (choose rtk, worktrunk, openresearch, who-ate-my-flops, all)" ;;
     esac
     IFS=','
   done
@@ -327,6 +329,41 @@ install_openresearch() {
   fi
 }
 
+install_who_ate() {
+  _wa_src=$VENDOR_ROOT/who-ate-my-flops
+  _wa_dest=$WHO_ATE_DIR
+  [ -d "$_wa_src" ] || die "missing who-ate-my-flops source: $_wa_src"
+
+  if [ "$DRY_RUN" = 1 ]; then
+    say "  copy $_wa_src -> $_wa_dest"
+    say "  Claude Code: /plugin marketplace add $_wa_dest"
+    say "  Claude Code: /plugin install who-ate-my-flops@openperfagent"
+    say "  Codex: codex plugin marketplace add $_wa_dest"
+    say "  Codex: codex plugin add who-ate-my-flops@openperfagent"
+    return 0
+  fi
+
+  if [ -d "$_wa_dest" ] && [ -f "$_wa_dest/.awesome-skills-who-ate-my-flops" ] && [ "$FORCE" = 0 ]; then
+    info "who-ate-my-flops already staged at $_wa_dest (use --force to refresh)"
+  else
+    if [ -e "$_wa_dest" ] || [ -L "$_wa_dest" ]; then
+      backup_existing "$_wa_dest"
+    fi
+    mkdir -p "$(dirname "$_wa_dest")"
+    cp -R "$_wa_src" "$_wa_dest"
+    printf 'source=awesome-skills vendor/who-ate-my-flops\nversion=%s\n' "$VERSION" \
+      >"$_wa_dest/.awesome-skills-who-ate-my-flops"
+    state_put who-ate-my-flops who-ate-my-flops "$_wa_dest" "" "$VERSION"
+    ok "who-ate-my-flops staged at $_wa_dest"
+  fi
+
+  info "upstream plugin install:"
+  info "  Claude Code: /plugin marketplace add $_wa_dest"
+  info "  Claude Code: /plugin install who-ate-my-flops@openperfagent"
+  info "  Codex: codex plugin marketplace add $_wa_dest"
+  info "  Codex: codex plugin add who-ate-my-flops@openperfagent"
+}
+
 cmd_list() {
   say "awesome-skills extras $VERSION"
   say ""
@@ -344,9 +381,11 @@ cmd_list() {
     printf '%-16s %-10s %s (%s)\n' "$_cl_tool" "$_cl_ver" "$_cl_ok" "$ARCH"
   done
   printf '%-16s %-10s %s\n' "openresearch" "vendor" "source"
+  printf '%-16s %-10s %s\n' "who-ate-my-flops" "$WHO_ATE_MY_FLOPS_VERSION" "source"
   say ""
   info "manifest: $MANIFEST"
   info "source:   $ROOT/vendor/OpenResearch"
+  info "source:   $ROOT/vendor/who-ate-my-flops"
 }
 
 cmd_status() {
@@ -365,6 +404,11 @@ cmd_status() {
     ok "OpenResearch: $OPENRESEARCH_DIR"
   else
     info "OpenResearch: not staged"
+  fi
+  if [ -f "$WHO_ATE_DIR/.awesome-skills-who-ate-my-flops" ]; then
+    ok "who-ate-my-flops: $WHO_ATE_DIR"
+  else
+    info "who-ate-my-flops: not staged"
   fi
 }
 
@@ -389,6 +433,20 @@ uninstall_one() {
         fi
       else
         warn "skip unmanaged OpenResearch dir: $_uo_path"
+        printf '%s\t%s\t%s\t%s\t%s\n' "$_uo_kind" "$_uo_name" "$_uo_path" "$_uo_sha" "$_uo_ver" >>"$_uo_tmp"
+      fi
+      continue
+    fi
+    if [ "$_uo_kind" = who-ate-my-flops ] && [ "$_uo_name" = who-ate-my-flops ]; then
+      if [ -f "$_uo_path/.awesome-skills-who-ate-my-flops" ]; then
+        if [ "$DRY_RUN" = 1 ]; then
+          say "  remove $_uo_path"
+        else
+          rm -rf "$_uo_path"
+          ok "removed $_uo_path"
+        fi
+      else
+        warn "skip unmanaged who-ate-my-flops dir: $_uo_path"
         printf '%s\t%s\t%s\t%s\t%s\n' "$_uo_kind" "$_uo_name" "$_uo_path" "$_uo_sha" "$_uo_ver" >>"$_uo_tmp"
       fi
       continue
@@ -422,6 +480,7 @@ cmd_install() {
   if want rtk; then install_rtk; fi
   if want worktrunk; then install_worktrunk; fi
   if want openresearch; then install_openresearch; fi
+  if want who-ate-my-flops; then install_who_ate; fi
 
   if [ "$DRY_RUN" = 1 ]; then
     say ""
@@ -432,6 +491,9 @@ cmd_install() {
   ok "extras installed"
   if want rtk; then info "next: rtk init --global   # optional agent instructions/hooks"; fi
   if want worktrunk; then info "next: wt config shell install   # enable cd-on-switch"; fi
+  if want who-ate-my-flops; then
+    info "next: add $WHO_ATE_DIR as a Claude Code / Codex plugin marketplace"
+  fi
 }
 
 # ---------------------------------------------------------------------------
@@ -478,6 +540,15 @@ while [ $# -gt 0 ]; do
       ;;
     --openresearch-dir=*)
       OPENRESEARCH_DIR=${1#*=}
+      shift
+      ;;
+    --who-ate-dir)
+      [ $# -ge 2 ] || die "--who-ate-dir requires a value"
+      WHO_ATE_DIR=$2
+      shift 2
+      ;;
+    --who-ate-dir=*)
+      WHO_ATE_DIR=${1#*=}
       shift
       ;;
     --build)

@@ -1,12 +1,13 @@
 # 可选独立工具
 
-`extras/` 把三个和技能安装分开的独立工具收进 awesome-skills：
+`extras/` 把四个和技能安装分开的工具/源码包收进 awesome-skills：
 
 | 工具 | 版本 | 内容 | 安装位置 |
 | --- | --- | --- | --- |
 | [rtk](https://github.com/rtk-ai/rtk) | 1.2.1 | 单个二进制 | `~/.local/bin/rtk` |
 | [worktrunk](https://github.com/max-sixty/worktrunk) | 0.83.0 | `wt` + `git-wt` | `~/.local/bin/{wt,git-wt}` |
 | [OpenResearch](https://github.com/alphaXiv/OpenResearch) | 源码 | 完整 checkout（`vendor/OpenResearch`） | 默认 `~/.local/share/awesome-skills/openresearch` |
+| [who-ate-my-flops](https://github.com/OpenPerfAgent/who-ate-my-flops) | 0.1.0 | 完整插件 checkout（`vendor/who-ate-my-flops`） | 默认 `~/.local/share/awesome-skills/who-ate-my-flops` |
 
 这些工具**不通过 `skills/` 安装器**，由 `awesome-skills extras` 单独处理；
 `--with-extras` 可以在装技能时顺带安装。
@@ -20,8 +21,12 @@
 # 只装 rtk + worktrunk
 ./bin/awesome-skills extras install rtk,worktrunk
 
-# 装全部（OpenResearch 默认只复制源码）
+# 装全部（OpenResearch / who-ate-my-flops 默认只复制源码）
 ./bin/awesome-skills extras install all
+
+# 单独暂存两个插件/源码包
+./bin/awesome-skills extras install openresearch
+./bin/awesome-skills extras install who-ate-my-flops
 
 # 装技能时顺带装 extras
 ./install.sh --tool auto --with-extras rtk,worktrunk
@@ -62,6 +67,29 @@ exec bash -l
 切换目录。
 
 详见 [worktrunk/README.md](worktrunk/README.md)。
+
+## who-ate-my-flops
+
+这是完整的 Claude Code / Codex 插件源码。默认复制到：
+
+```text
+~/.local/share/awesome-skills/who-ate-my-flops
+```
+
+然后按上游插件市场流程安装（不会拆成普通 skills）：
+
+```text
+# Claude Code
+/plugin marketplace add ~/.local/share/awesome-skills/who-ate-my-flops
+/plugin install who-ate-my-flops@openperfagent
+
+# Codex
+codex plugin marketplace add ~/.local/share/awesome-skills/who-ate-my-flops
+codex plugin add who-ate-my-flops@openperfagent
+```
+
+`extras install who-ate-my-flops` 只负责把完整源码放到本地并打印这些命令；
+插件市场仍然是它自己的安装流程。
 
 ## OpenResearch
 
@@ -118,6 +146,7 @@ Release 包会包含这些文件；`extras install` 会逐个核对
 - worktrunk：MIT，见 `licenses/worktrunk-LICENSE-MIT.txt`
 - OpenResearch：MIT，见 `../vendor/OpenResearch/LICENSE` 和
   [OpenResearch README](../vendor/OpenResearch/README.md)
+- who-ate-my-flops：Apache-2.0，见 `../vendor/who-ate-my-flops/LICENSE`
 
 ## 测试
 

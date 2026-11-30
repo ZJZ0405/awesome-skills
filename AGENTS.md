@@ -17,9 +17,9 @@ never replaces or slows down the shell path.
   supports `--config-only`/`--dry-run` plus `--offline` for a local payload.
   `scripts/fetch-bash-offline.sh` builds the per-architecture payload.
 - `extras/` — optional standalone tools behind `awesome-skills extras`:
-  rtk/worktrunk binaries plus OpenResearch staging (`vendor/OpenResearch`).
-  `scripts/fetch-extras.sh` builds the binary payload; `--with-extras` wires
-  extras into a normal skill install.
+  rtk/worktrunk binaries plus OpenResearch and who-ate-my-flops staging from
+  `vendor/`. `scripts/fetch-extras.sh` builds the binary payload;
+  `--with-extras` wires extras into a normal skill install.
 - `upstreams.json` — reviewed upstream whitelist; `upstreams.lock.json` — resolved
   commits and per-file SHA-256. Vendored skills are read-only; edit the config and
   re-run the sync, not the copy under `skills/`.

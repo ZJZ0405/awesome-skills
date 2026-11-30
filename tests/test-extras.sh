@@ -88,6 +88,10 @@ V=$TESTROOT/vendor/OpenResearch
 mkdir -p "$V/ui"
 printf '[workspace]\n' >"$V/Cargo.toml"
 printf '# fake README\n' >"$V/README.md"
+W=$TESTROOT/vendor/who-ate-my-flops
+mkdir -p "$W/.claude-plugin" "$W/skills/init"
+printf '{"name":"openperfagent"}\n' >"$W/.claude-plugin/marketplace.json"
+printf '# fake skill\n' >"$W/skills/init/SKILL.md"
 H3=$TESTROOT/h3
 mkdir -p "$H3"
 expect_ok "openresearch: stage source" \
@@ -99,6 +103,18 @@ expect_ok "openresearch: uninstall" \
   env HOME="$H3" AWESOME_EXTRAS_ROOT="$EXT" AWESOME_SKILLS_VENDOR="$TESTROOT/vendor" \
   "$INSTALL" uninstall openresearch --openresearch-dir "$H3/or" --quiet
 expect_absent "openresearch: directory removed" "$H3/or"
+
+H5=$TESTROOT/h5
+mkdir -p "$H5"
+expect_ok "who-ate: stage source" \
+  env HOME="$H5" AWESOME_EXTRAS_ROOT="$EXT" AWESOME_SKILLS_VENDOR="$TESTROOT/vendor" \
+  "$INSTALL" install who-ate-my-flops --who-ate-dir "$H5/flops" --quiet
+expect_file "who-ate: marketplace.json copied" "$H5/flops/.claude-plugin/marketplace.json"
+expect_file "who-ate: marker" "$H5/flops/.awesome-skills-who-ate-my-flops"
+expect_ok "who-ate: uninstall" \
+  env HOME="$H5" AWESOME_EXTRAS_ROOT="$EXT" AWESOME_SKILLS_VENDOR="$TESTROOT/vendor" \
+  "$INSTALL" uninstall who-ate-my-flops --who-ate-dir "$H5/flops" --quiet
+expect_absent "who-ate: directory removed" "$H5/flops"
 
 expect_ok "uninstall: rtk + worktrunk" run_extras uninstall rtk,worktrunk --bin "$H1/bin" --quiet
 expect_absent "uninstall: rtk removed" "$H1/bin/rtk"

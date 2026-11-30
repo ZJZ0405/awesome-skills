@@ -6,8 +6,8 @@
 
 | 包 | 版本 | 提交 | 许可证 | 上游安装方式 |
 | --- | --- | --- | --- | --- |
-| [`who-ate-my-flops`](who-ate-my-flops/) | 0.1.0 | `20577a5af7c9be58cbca61a131222f781b8745a7` | Apache-2.0 | Claude Code / Codex 插件市场 |
-| [`OpenResearch`](OpenResearch/) | 0.2.30 | `e9b80a661ef260729816b3e2675f2143f64ffa34` | MIT | 桌面应用 / `orx` CLI，或从源码构建 |
+| [`who-ate-my-flops`](who-ate-my-flops/) | 0.1.0 | `20577a5af7c9be58cbca61a131222f781b8745a7` | Apache-2.0 | `awesome-skills extras install who-ate-my-flops` + Claude Code / Codex 插件市场 |
+| [`OpenResearch`](OpenResearch/) | 0.2.30 | `e9b80a661ef260729816b3e2675f2143f64ffa34` | MIT | `awesome-skills extras install openresearch`（`--build` 构建），或桌面应用 / `orx` CLI |
 
 机器可读来源记录在 [`sources.json`](sources.json)。
 
@@ -19,7 +19,14 @@
 完整内容包含 `.claude-plugin/`、`.codex-plugin/`、`.agents/`、`skills/`、
 `template/`、`tools/`、`assets/`、README 和 LICENSE。
 
-按上游 README 的流程，把插件市场指向本目录（本地路径或该目录的 Git URL）：
+先暂存完整源码（也可直接使用仓库里的本目录）：
+
+```sh
+./bin/awesome-skills extras install who-ate-my-flops
+# 默认：~/.local/share/awesome-skills/who-ate-my-flops
+```
+
+按上游 README 的流程，把插件市场指向暂存目录（本地路径或该目录的 Git URL）：
 
 **Claude Code**
 
@@ -43,6 +50,14 @@ codex plugin add who-ate-my-flops@openperfagent
 
 完整内容包含 Rust workspace、`ui/`、`agent-skills/`、`.agents/skills/`、
 `.github/`、demo、文档和 LICENSE。
+
+通过 awesome-skills 暂存源码（默认复制到
+`~/.local/share/awesome-skills/openresearch`）：
+
+```sh
+./bin/awesome-skills extras install openresearch
+./bin/awesome-skills extras install openresearch --build  # pnpm + cargo
+```
 
 上游的用户安装方式是桌面应用或 CLI：
 

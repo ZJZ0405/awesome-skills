@@ -29,16 +29,16 @@ git clone git@github.com:ZJZ0405/awesome-skills.git
 # 没有 SSH key 时：git clone https://github.com/ZJZ0405/awesome-skills.git
 cd awesome-skills
 ./scripts/pack.sh
-# dist/awesome-skills-0.7.0.tar.gz
-# dist/awesome-skills-0.7.0.tar.gz.sha256
+# dist/awesome-skills-0.8.0.tar.gz
+# dist/awesome-skills-0.8.0.tar.gz.sha256
 ```
 
 把这两个文件拷到离线机器，然后：
 
 ```sh
-shasum -a 256 -c awesome-skills-0.7.0.tar.gz.sha256   # Linux 用 sha256sum -c
-tar xzf awesome-skills-0.7.0.tar.gz
-cd awesome-skills-0.7.0
+shasum -a 256 -c awesome-skills-0.8.0.tar.gz.sha256   # Linux 用 sha256sum -c
+tar xzf awesome-skills-0.8.0.tar.gz
+cd awesome-skills-0.8.0
 ./install.sh --tool auto
 ```
 
@@ -110,21 +110,23 @@ fzf + zoxide + starship**，对 VS Code 的 shell integration 最安全；加
 用户不需要改登录 shell，直接用 bash profile 即可。完整说明见
 [shell/bash/README.md](shell/bash/README.md)。
 
-### 可选：独立工具（rtk / worktrunk / OpenResearch）
+### 可选：独立工具（rtk / worktrunk / OpenResearch / who-ate-my-flops）
 
-`extras/` 收录三个和技能安装分开的独立工具，由 `awesome-skills extras` 管理：
+`extras/` 收录四个和技能安装分开的工具/源码包，由 `awesome-skills extras` 管理：
 
 | 工具 | 版本 | 安装内容 |
 | --- | --- | --- |
 | [`rtk`](https://github.com/rtk-ai/rtk) | 1.2.1 | `~/.local/bin/rtk` |
 | [`worktrunk`](https://github.com/max-sixty/worktrunk) | 0.83.0 | `~/.local/bin/{wt,git-wt}` |
 | [`OpenResearch`](vendor/OpenResearch/) | 完整源码 | 默认复制到 `~/.local/share/awesome-skills/openresearch` |
+| [`who-ate-my-flops`](vendor/who-ate-my-flops/) | 0.1.0 | 完整插件源码，默认复制到 `~/.local/share/awesome-skills/who-ate-my-flops` |
 
 ```sh
 ./bin/awesome-skills extras list
 ./bin/awesome-skills extras install rtk,worktrunk
 ./bin/awesome-skills extras install openresearch          # 只复制源码
 ./bin/awesome-skills extras install openresearch --build  # 按上游 pnpm + cargo 流程构建
+./bin/awesome-skills extras install who-ate-my-flops      # 完整插件源码
 
 # 装技能时顺带安装
 ./install.sh --tool auto --with-extras rtk,worktrunk
@@ -140,8 +142,16 @@ x86_64/aarch64 payload，`extras install` 会逐个校验 SHA-256，不联网。
 OpenResearch 默认只复制完整源码，不联网、不构建；`--build` 会执行上游的
 `pnpm install && pnpm build` 和 `cargo build --release`，需要 Rust、Node/pnpm
 和对应系统依赖，可能访问依赖源。构建成功后会额外安装 `~/.local/bin/orx`。
-`rtk init --global` 和 `wt config shell install` 这类会改 agent/shell 配置的初始化
-命令不会自动执行，需要你确认后再跑。完整说明见 [extras/README.md](extras/README.md)。
+who-ate-my-flops 同样只复制完整插件源码，之后按它自己的插件市场流程安装：
+
+```text
+/plugin marketplace add ~/.local/share/awesome-skills/who-ate-my-flops
+/plugin install who-ate-my-flops@openperfagent
+```
+
+`rtk init --global`、`wt config shell install` 和插件市场安装这类会改
+agent/shell 配置的步骤不会自动执行，需要你确认后再跑。完整说明见
+[extras/README.md](extras/README.md)。
 
 ## 安装到哪些工具
 
@@ -347,8 +357,8 @@ git pull && ./install.sh --tool auto
 - 支持 macOS、Linux、WSL、Git Bash。Git Bash/MSYS 下会自动改用 `--copy`。
 - 文件系统不支持软链时，先 `./bin/awesome-skills doctor` 看提示，再用 `--copy`。
 - 校验包完整性：
-  - Linux：`sha256sum -c awesome-skills-0.7.0.tar.gz.sha256`
-  - macOS：`shasum -a 256 -c awesome-skills-0.7.0.tar.gz.sha256`
+  - Linux：`sha256sum -c awesome-skills-0.8.0.tar.gz.sha256`
+  - macOS：`shasum -a 256 -c awesome-skills-0.8.0.tar.gz.sha256`
 - 没有 Python 也能安装；Python 3 只在**维护仓库**（校验/生成目录/导入）和**可选的
   Python 安装器**（`installer/`）时需要。
 

@@ -132,7 +132,7 @@ INSTALL OPTIONS
                    The previous content is moved to the backup directory.
   --with-extras LIST
                    Also install optional standalone tools: rtk, worktrunk,
-                   openresearch, or all.
+                   openresearch, who-ate-my-flops, or all.
   --dry-run        Print what would happen; change nothing.
   --quiet          Only warnings and errors.
 
