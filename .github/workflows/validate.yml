@@ -25,7 +25,10 @@ jobs:
           sh -n tests/test-install.sh
           sh -n shell/bash/install.sh
           sh -n scripts/fetch-bash-offline.sh
+          sh -n scripts/fetch-extras.sh
+          sh -n extras/install.sh
           sh -n tests/test-bash-env.sh
+          sh -n tests/test-extras.sh
           sh -n installer/bin/awesome-skills-py
           sh -n skills/shell-review/scripts/scan.sh
 
@@ -34,6 +37,9 @@ jobs:
 
       - name: Bash environment tests
         run: sh tests/test-bash-env.sh
+
+      - name: Extras tests
+        run: sh tests/test-extras.sh
 
       - name: Python syntax
         run: python3 -m py_compile scripts/*.py tests/test_sync.py installer/src/awesome_skills/*.py

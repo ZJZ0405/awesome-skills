@@ -16,6 +16,10 @@ never replaces or slows down the shell path.
   It is separate from skill installation, defaults to a VS Code-safe core, and
   supports `--config-only`/`--dry-run` plus `--offline` for a local payload.
   `scripts/fetch-bash-offline.sh` builds the per-architecture payload.
+- `extras/` — optional standalone tools behind `awesome-skills extras`:
+  rtk/worktrunk binaries plus OpenResearch staging (`vendor/OpenResearch`).
+  `scripts/fetch-extras.sh` builds the binary payload; `--with-extras` wires
+  extras into a normal skill install.
 - `upstreams.json` — reviewed upstream whitelist; `upstreams.lock.json` — resolved
   commits and per-file SHA-256. Vendored skills are read-only; edit the config and
   re-run the sync, not the copy under `skills/`.
@@ -27,9 +31,10 @@ never replaces or slows down the shell path.
   `lib/agents.tsv`, shared hub, state manifest, drift checks, and a clack-style TTY guide.
   Launcher: `installer/bin/awesome-skills-py`. Design: `docs/python-installer.md`.
 - `scripts/` — maintainer tooling. Python 3 standard library only, plus small
-  POSIX shell helpers (`pack.sh`, `fetch-bash-offline.sh`).
+  POSIX shell helpers (`pack.sh`, `fetch-bash-offline.sh`, `fetch-extras.sh`).
 - `tests/test-install.sh` — installer regression tests; runs against a temp HOME.
 - `tests/test-bash-env.sh` — bash environment tests; temp HOME, config-only/offline.
+- `tests/test-extras.sh` — extras tests; fake payload, temp HOME, offline.
 - `installer/tests/test_core.py` — Python installer tests; temp HOME + fixture repo.
 - `tests/test_sync.py` — upstream sync tests; local `file://` git fixtures, offline.
 
@@ -38,6 +43,7 @@ never replaces or slows down the shell path.
 ```sh
 sh tests/test-install.sh          # full installer test suite
 sh tests/test-bash-env.sh         # optional bash environment tests (offline)
+sh tests/test-extras.sh           # optional extras tests (offline)
 PYTHONPATH=installer/src python3 -m unittest discover -s installer/tests  # Python installer
 python3 tests/test_sync.py        # upstream sync tests
 python3 scripts/validate.py       # frontmatter, links, hygiene
@@ -47,12 +53,14 @@ python3 scripts/sync_upstreams.py --dry-run  # upstream plan, writes nothing
 python3 scripts/sync_upstreams.py --check    # is upstream HEAD newer than the lock?
 ./scripts/pack.sh                 # build the offline bundle
 sh scripts/fetch-bash-offline.sh --all  # build bash payloads (network)
+sh scripts/fetch-extras.sh --all        # build rtk/worktrunk payloads (network)
 sh -n bin/awesome-skills          # syntax check
 ```
 
 Run `sh tests/test-install.sh` after any change to `bin/awesome-skills`,
 `lib/agents.tsv`, or `install.sh`. Run `sh tests/test-bash-env.sh` after touching
-`shell/bash/`. Run the Python installer tests after touching `installer/` or
+`shell/bash/`. Run `sh tests/test-extras.sh` after touching `extras/` or the
+extras CLI. Run the Python installer tests after touching `installer/` or
 `lib/agents.tsv`. Run `python3 tests/test_sync.py` after touching
 `scripts/sync_upstreams.py`, `upstreams.json`, or the lock format.
 
@@ -64,8 +72,10 @@ Run `sh tests/test-install.sh` after any change to `bin/awesome-skills`,
   and `tools` in `bin/awesome-skills`, plus `install.sh`; `installer/` is the
   optional Python 3.9+ stdlib port and must never be required by them. The
   opt-in `awesome-skills bash` command lives in `shell/bash/`; its normal mode
-  and `scripts/fetch-bash-offline.sh` may use the network. Keep `--offline` and
-  `--config-only` truly network-free, and keep the payload checksums mandatory.
+  and `scripts/fetch-bash-offline.sh` may use the network. `extras/` likewise
+  installs rtk/worktrunk from a checksummed local payload; only OpenResearch
+  `--build` may use the network. Keep `--offline`/`--config-only` and normal
+  extras installs truly network-free, and keep payload checksums mandatory.
 - **Shared installer behaviour**: keep `installer/` compatible with
   `lib/agents.tsv`, the hub layout, and the shell installer's
   `manifest.tsv`/marker conventions. Destructive changes need tests in both

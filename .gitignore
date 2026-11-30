@@ -24,3 +24,8 @@ skills/.awesome-sync-backup-*
 # Generated offline bash payloads (built by scripts/fetch-bash-offline.sh)
 shell/bash/offline/x86_64/
 shell/bash/offline/aarch64/
+
+# Generated extras payloads (built by scripts/fetch-extras.sh)
+extras/rtk/*/
+extras/worktrunk/*/
+extras/manifest.tsv

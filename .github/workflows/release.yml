@@ -27,6 +27,18 @@ jobs:
       - name: Build bash offline payload
         run: sh scripts/fetch-bash-offline.sh --all
 
+      - name: Build extras payload
+        run: sh scripts/fetch-extras.sh --all
+
+      - name: Smoke-test extras payload
+        run: |
+          TMP=$(mktemp -d)
+          HOME="$TMP" ./bin/awesome-skills extras install rtk,worktrunk \
+            --bin "$TMP/bin" --quiet
+          "$TMP/bin/rtk" --version
+          "$TMP/bin/wt" --version
+          rm -rf "$TMP"
+
       - name: Smoke-test offline bash payload
         run: |
           TMP=$(mktemp -d)

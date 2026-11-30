@@ -9,7 +9,8 @@
 - **标准格式** — 每个技能是 `skills/<name>/SKILL.md`，与 [Agent Skills](https://agentskills.io) 生态和 `npx skills` 兼容。
 - **可审计** — 安装清单、上游 lock、备份目录、`--dry-run`、`doctor`；绝不静默覆盖别人的文件。
 - **可搬运** — `scripts/pack.sh` 生成带 SHA-256 的 tar.gz，U 盘/内网拷贝后直接安装。
-- **可选 bash 环境** — `awesome-skills bash` 为远程 Linux 配好 bash-completion、fzf、zoxide、starship（可选 ble.sh）；它和技能安装分开，支持 `--offline` 本地 payload，只有在线模式会联网。
+- **可选 bash 环境** — `awesome-skills bash` 为远程 Linux 配好 bash-completion、fzf、zoxide、starship（可选 ble.sh）；它和技能安装分开，支持 `--offline` 本地 payload。
+- **可选独立工具** — `awesome-skills extras` 管理 rtk、worktrunk 和 OpenResearch；支持 `--with-extras` 随技能一起安装。
 
 仓库目前带 17 个技能：2 个原创示例（`handoff`、`shell-review`）+ 15 个收录技能，
 覆盖画图、论文阅读、实验分析、前端、MCP、测试等。第三方技能由白名单和 lock 同步
@@ -28,16 +29,16 @@ git clone git@github.com:ZJZ0405/awesome-skills.git
 # 没有 SSH key 时：git clone https://github.com/ZJZ0405/awesome-skills.git
 cd awesome-skills
 ./scripts/pack.sh
-# dist/awesome-skills-0.6.1.tar.gz
-# dist/awesome-skills-0.6.1.tar.gz.sha256
+# dist/awesome-skills-0.7.0.tar.gz
+# dist/awesome-skills-0.7.0.tar.gz.sha256
 ```
 
 把这两个文件拷到离线机器，然后：
 
 ```sh
-shasum -a 256 -c awesome-skills-0.6.1.tar.gz.sha256   # Linux 用 sha256sum -c
-tar xzf awesome-skills-0.6.1.tar.gz
-cd awesome-skills-0.6.1
+shasum -a 256 -c awesome-skills-0.7.0.tar.gz.sha256   # Linux 用 sha256sum -c
+tar xzf awesome-skills-0.7.0.tar.gz
+cd awesome-skills-0.7.0
 ./install.sh --tool auto
 ```
 
@@ -64,6 +65,7 @@ cd awesome-skills-0.6.1
 ./bin/awesome-skills uninstall --all          # 卸载本工具安装的全部内容
 ./bin/awesome-skills uninstall --tool cursor  # 只移除某个工具的镜像
 ./bin/awesome-skills bash --dry-run           # 可选：bash 环境安装计划
+./bin/awesome-skills extras list              # 可选：rtk / worktrunk / OpenResearch
 ```
 
 ### 可选：Python 安装器
@@ -102,11 +104,44 @@ fzf + zoxide + starship**，对 VS Code 的 shell integration 最安全；加
 ```
 
 它会在 `~/.bashrc` 末尾写入一段带标记的配置，修改前自动备份；已存在的
-`~/.config/starship.toml` 不会被覆盖。默认会使用系统包管理器并下载 starship，
-**只有这个命令会联网**，`install.sh` 的技能安装流程仍然完全离线。Release 包里
-已经带了 x86_64/aarch64 的离线 payload；自己打包时运行
-`sh scripts/fetch-bash-offline.sh --all`。VS Code 用户不需要改登录 shell，直接用
-bash profile 即可。完整说明见 [shell/bash/README.md](shell/bash/README.md)。
+`~/.config/starship.toml` 不会被覆盖。默认会使用系统包管理器并下载 starship；
+`install.sh` 的技能安装流程仍然完全离线。Release 包里已经带了 x86_64/aarch64
+的离线 payload；自己打包时运行 `sh scripts/fetch-bash-offline.sh --all`。VS Code
+用户不需要改登录 shell，直接用 bash profile 即可。完整说明见
+[shell/bash/README.md](shell/bash/README.md)。
+
+### 可选：独立工具（rtk / worktrunk / OpenResearch）
+
+`extras/` 收录三个和技能安装分开的独立工具，由 `awesome-skills extras` 管理：
+
+| 工具 | 版本 | 安装内容 |
+| --- | --- | --- |
+| [`rtk`](https://github.com/rtk-ai/rtk) | 1.2.1 | `~/.local/bin/rtk` |
+| [`worktrunk`](https://github.com/max-sixty/worktrunk) | 0.83.0 | `~/.local/bin/{wt,git-wt}` |
+| [`OpenResearch`](vendor/OpenResearch/) | 完整源码 | 默认复制到 `~/.local/share/awesome-skills/openresearch` |
+
+```sh
+./bin/awesome-skills extras list
+./bin/awesome-skills extras install rtk,worktrunk
+./bin/awesome-skills extras install openresearch          # 只复制源码
+./bin/awesome-skills extras install openresearch --build  # 按上游 pnpm + cargo 流程构建
+
+# 装技能时顺带安装
+./install.sh --tool auto --with-extras rtk,worktrunk
+
+./bin/awesome-skills extras status
+./bin/awesome-skills extras uninstall rtk,worktrunk
+```
+
+`rtk`/`worktrunk` 的二进制来自 `extras/manifest.tsv`；Release 包已包含
+x86_64/aarch64 payload，`extras install` 会逐个校验 SHA-256，不联网。自己打包时
+运行 `sh scripts/fetch-extras.sh --all`。
+
+OpenResearch 默认只复制完整源码，不联网、不构建；`--build` 会执行上游的
+`pnpm install && pnpm build` 和 `cargo build --release`，需要 Rust、Node/pnpm
+和对应系统依赖，可能访问依赖源。构建成功后会额外安装 `~/.local/bin/orx`。
+`rtk init --global` 和 `wt config shell install` 这类会改 agent/shell 配置的初始化
+命令不会自动执行，需要你确认后再跑。完整说明见 [extras/README.md](extras/README.md)。
 
 ## 安装到哪些工具
 
@@ -183,7 +218,7 @@ Copilot、OpenCode、Cline、Windsurf、Zed、Amp、Kimi Code CLI、Warp、DSH �
 | 包 | 内容 | 安装方式 |
 | --- | --- | --- |
 | [`who-ate-my-flops`](vendor/who-ate-my-flops/) | PyTorch 性能插件：9 个 skills、模板、工具、插件清单、演示资源 | Claude Code / Codex 插件市场，指向本目录 |
-| [`OpenResearch`](vendor/OpenResearch/) | 研究 harness 完整源码：Rust workspace、UI、agent skills、文档 | 上游桌面应用 / `orx` CLI，或从源码构建 |
+| [`OpenResearch`](vendor/OpenResearch/) | 研究 harness 完整源码：Rust workspace、UI、agent skills、文档 | `awesome-skills extras install openresearch`（默认只复制源码，`--build` 构建），或上游桌面应用 / `orx` CLI |
 
 具体命令和版本/提交记录见 [vendor/README.md](vendor/README.md) 与
 [vendor/sources.json](vendor/sources.json)。
@@ -205,6 +240,7 @@ awesome-skills/
 │       ├── references/        # 可选：按需加载的细节
 │       └── scripts/           # 可选：可执行辅助脚本
 ├── shell/bash/                # 可选 bash 环境安装器（联网；不参与技能安装）
+├── extras/                    # 可选独立工具：rtk / worktrunk / OpenResearch
 ├── vendor/                    # 完整上游源码包（安装器不处理）
 │   ├── who-ate-my-flops/
 │   └── OpenResearch/
@@ -215,9 +251,12 @@ awesome-skills/
 │   ├── catalog.py             # 生成 README 表格、catalog.json、docs/tools.md
 │   ├── import.py              # 从本地目录收录技能，记录来源
 │   ├── sync_upstreams.py      # 按白名单同步上游技能
+│   ├── fetch-bash-offline.sh  # 生成 bash 离线 payload
+│   ├── fetch-extras.sh        # 生成 rtk/worktrunk payload
 │   └── pack.sh                # 生成离线 tar.gz + SHA-256
 ├── templates/skill/SKILL.md   # 新技能模板
 ├── tests/test-install.sh      # 安装器回归测试
+├── tests/test-extras.sh       # rtk/worktrunk/OpenResearch 测试
 ├── tests/test_sync.py         # 上游同步测试（本地 git fixture）
 ├── docs/                      # 离线部署、工具路径、编写指南、上游同步
 └── catalog.json               # 机器可读的技能目录
@@ -301,14 +340,15 @@ git pull && ./install.sh --tool auto
 
 ## 离线机器说明
 
-- 安装器全程**不访问网络**，也不调用 `npm`/`pip`。唯一的例外是独立的
-  `./bin/awesome-skills bash`（可选 bash 环境）；离线机器跳过它，或用
-  `bash --config-only` 只写配置、不下载、不装包。
+- **技能安装路径不访问网络**，也不调用 `npm`/`pip`。例外是独立的
+  `./bin/awesome-skills bash` 在线模式，以及 `extras install openresearch
+  --build`（会运行 pnpm/cargo）。`bash --offline`、`extras install
+  rtk,worktrunk` 和 `bash --config-only` 都只读本地文件。
 - 支持 macOS、Linux、WSL、Git Bash。Git Bash/MSYS 下会自动改用 `--copy`。
 - 文件系统不支持软链时，先 `./bin/awesome-skills doctor` 看提示，再用 `--copy`。
 - 校验包完整性：
-  - Linux：`sha256sum -c awesome-skills-0.6.1.tar.gz.sha256`
-  - macOS：`shasum -a 256 -c awesome-skills-0.6.1.tar.gz.sha256`
+  - Linux：`sha256sum -c awesome-skills-0.7.0.tar.gz.sha256`
+  - macOS：`shasum -a 256 -c awesome-skills-0.7.0.tar.gz.sha256`
 - 没有 Python 也能安装；Python 3 只在**维护仓库**（校验/生成目录/导入）和**可选的
   Python 安装器**（`installer/`）时需要。
 

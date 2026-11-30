@@ -18,20 +18,33 @@ Claude Code、Codex、Cursor、Gemini CLI、Copilot、OpenCode 等 agent。
 > `sh scripts/fetch-bash-offline.sh --all`，再把整个目录带过去。只想写配置、
 > 不装任何工具时用 `./bin/awesome-skills bash --config-only`。
 
+> `awesome-skills extras` 管理 rtk、worktrunk 和 OpenResearch。Release 包已经
+> 包含 rtk/worktrunk 的 x86_64/aarch64 payload，离线机器可以直接：
+>
+> ```sh
+> ./bin/awesome-skills extras install rtk,worktrunk
+> ./bin/awesome-skills extras install openresearch   # 只复制源码
+> ```
+>
+> OpenResearch 的 `--build` 会运行 pnpm/cargo，可能需要网络，不属于离线安装。
+> 自己打包时先运行 `sh scripts/fetch-extras.sh --all`。
+
 ## 1. 在联网机器上打包
 
 ```sh
 git clone git@github.com:ZJZ0405/awesome-skills.git
 cd awesome-skills
 git log -1 --oneline          # 记下版本，方便回滚
+sh scripts/fetch-bash-offline.sh --all   # 可选：bash 离线 payload
+sh scripts/fetch-extras.sh --all         # 可选：rtk/worktrunk payload
 ./scripts/pack.sh             # 生成 dist/awesome-skills-<version>.tar.gz
 ```
 
 产物：
 
 ```text
-dist/awesome-skills-0.6.1.tar.gz
-dist/awesome-skills-0.6.1.tar.gz.sha256
+dist/awesome-skills-0.7.0.tar.gz
+dist/awesome-skills-0.7.0.tar.gz.sha256
 ```
 
 `pack.sh` 会排除 `.git`、`dist/`、缓存和本机 `.agents/`，不会把开发环境带过去。
@@ -48,17 +61,17 @@ U 盘或 `scp`。
 Linux：
 
 ```sh
-sha256sum -c awesome-skills-0.6.1.tar.gz.sha256
-tar xzf awesome-skills-0.6.1.tar.gz
-cd awesome-skills-0.6.1
+sha256sum -c awesome-skills-0.7.0.tar.gz.sha256
+tar xzf awesome-skills-0.7.0.tar.gz
+cd awesome-skills-0.7.0
 ```
 
 macOS：
 
 ```sh
-shasum -a 256 -c awesome-skills-0.6.1.tar.gz.sha256
-tar xzf awesome-skills-0.6.1.tar.gz
-cd awesome-skills-0.6.1
+shasum -a 256 -c awesome-skills-0.7.0.tar.gz.sha256
+tar xzf awesome-skills-0.7.0.tar.gz
+cd awesome-skills-0.7.0
 ```
 
 没有 `sha256sum`/`shasum` 时，至少确认文件大小与来源，并在可信介质上传输。
