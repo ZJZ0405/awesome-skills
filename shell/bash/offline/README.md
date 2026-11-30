@@ -11,6 +11,7 @@ shell/bash/offline/
 │   ├── bin/fzf
 │   ├── bin/zoxide
 │   ├── bash-completion/
+│   ├── fzf/shell/          # ble.sh fzf integration files
 │   └── blesh/
 └── aarch64/
 ```
@@ -38,8 +39,9 @@ Then copy the repository (or the release tarball) to the offline server and run:
 
 - `starship`, `fzf`, `zoxide` into `~/.local/bin`
 - `bash-completion` into `~/.local/share/awesome-skills/bash-completion`
-- `blesh` (prebuilt) into `~/.local/share/awesome-skills/blesh` only with
-  `--with-ble`
+- `fzf/shell` integration into `~/.local/share/awesome-skills/fzf` and
+  `blesh` (prebuilt) into `~/.local/share/awesome-skills/blesh` only with
+  `--with-ble`; the `.bashrc` block points `_ble_contrib_fzf_base` at it
 - the same managed `~/.bashrc` block as the online mode
 
 Every file is verified against `manifest.tsv` before anything is copied.

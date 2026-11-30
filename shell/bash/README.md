@@ -75,7 +75,8 @@
 - 离线模式额外安装：
   - `~/.local/bin/{starship,fzf,zoxide}`
   - `~/.local/share/awesome-skills/bash-completion/`
-  - `~/.local/share/awesome-skills/blesh/`（仅 `--with-ble`）
+  - `~/.local/share/awesome-skills/fzf/` + `blesh/`（仅 `--with-ble`；
+    `fzf/shell` 供 ble.sh 集成使用）
 
 `.bashrc` 块只做有条件的加载：某个命令不存在时自动跳过，不会让新终端报错。
 块里包含：

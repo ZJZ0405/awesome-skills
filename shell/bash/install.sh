@@ -333,6 +333,7 @@ install_offline() {
   install_offline_bin zoxide
   install_offline_tree bash-completion
   if [ "$WITH_BLE" = 1 ]; then
+    install_offline_tree fzf
     install_offline_tree blesh
   else
     info "ble.sh: skipped (use --with-ble to enable)"
@@ -611,6 +612,9 @@ EOF
     cat <<'EOF'
 
 # ble.sh must be sourced last; use --no-ble if VS Code shell integration breaks
+if [ -z "${_ble_contrib_fzf_base:-}" ] && [ -d "$HOME/.local/share/awesome-skills/fzf" ]; then
+  export _ble_contrib_fzf_base="$HOME/.local/share/awesome-skills/fzf"
+fi
 if [ -f "$HOME/.local/share/awesome-skills/blesh/ble.sh" ]; then
   . "$HOME/.local/share/awesome-skills/blesh/ble.sh"
 elif [ -f "$HOME/.local/share/blesh/ble.sh" ]; then
@@ -700,6 +704,10 @@ cmd_status() {
     fi
   done
 
+  if [ -d "$HOME/.local/share/awesome-skills/fzf/shell" ]; then
+    ok "fzf integration: $(pretty "$HOME/.local/share/awesome-skills/fzf/shell") (offline payload)"
+  fi
+
   if [ -f "$HOME/.local/share/awesome-skills/blesh/ble.sh" ]; then
     ok "ble.sh: $(pretty "$HOME/.local/share/awesome-skills/blesh") (offline payload)"
   elif [ -f "$BLE_INSTALL/ble.sh" ]; then
@@ -753,7 +761,7 @@ cmd_uninstall() {
     fi
   fi
 
-  for _ut in bash-completion blesh; do
+  for _ut in bash-completion fzf blesh; do
     _ut_path=$HOME/.local/share/awesome-skills/$_ut
     if [ -f "$_ut_path/.awesome-skills-managed" ]; then
       if [ "$DRY_RUN" = 1 ]; then

@@ -277,12 +277,14 @@ expect_count "full: one managed block" "$MARK_START" "$H7/.bashrc" 1
 # ---------------------------------------------------------------------------
 H8=$TESTROOT/h8
 OFF=$TESTROOT/offline
-mkdir -p "$H8" "$OFF/bin" "$OFF/bash-completion" "$OFF/blesh"
+mkdir -p "$H8" "$OFF/bin" "$OFF/bash-completion" "$OFF/blesh" "$OFF/fzf/shell"
 
 printf '#!/bin/sh\necho "starship 9.9.9"\n' >"$OFF/bin/starship"
 printf '#!/bin/sh\necho "fzf 9.9.9"\n' >"$OFF/bin/fzf"
 printf '#!/bin/sh\necho "zoxide 9.9.9"\n' >"$OFF/bin/zoxide"
 printf '# fake bash completion\n' >"$OFF/bash-completion/bash_completion"
+printf '# fake fzf key bindings\n' >"$OFF/fzf/shell/key-bindings.bash"
+printf '# fake fzf completion\n' >"$OFF/fzf/shell/completion.bash"
 printf '# fake ble.sh\n' >"$OFF/blesh/ble.sh"
 chmod +x "$OFF/bin/starship" "$OFF/bin/fzf" "$OFF/bin/zoxide"
 
@@ -299,6 +301,8 @@ esac
   printf 'bin/fzf\t%s\t%s\t9.9.9\n' "$(hash_of "$OFF/bin/fzf")" "$OFF_ARCH"
   printf 'bin/zoxide\t%s\t%s\t9.9.9\n' "$(hash_of "$OFF/bin/zoxide")" "$OFF_ARCH"
   printf 'bash-completion/bash_completion\t%s\tany\t9.9.9\n' "$(hash_of "$OFF/bash-completion/bash_completion")"
+  printf 'fzf/shell/key-bindings.bash\t%s\tany\t9.9.9\n' "$(hash_of "$OFF/fzf/shell/key-bindings.bash")"
+  printf 'fzf/shell/completion.bash\t%s\tany\t9.9.9\n' "$(hash_of "$OFF/fzf/shell/completion.bash")"
   printf 'blesh/ble.sh\t%s\tany\t9.9.9\n' "$(hash_of "$OFF/blesh/ble.sh")"
 } >"$OFF/manifest.tsv"
 
@@ -309,9 +313,12 @@ expect_file "offline: starship" "$H8/.local/bin/starship"
 expect_file "offline: fzf" "$H8/.local/bin/fzf"
 expect_file "offline: zoxide" "$H8/.local/bin/zoxide"
 expect_file "offline: bash-completion" "$H8/.local/share/awesome-skills/bash-completion/bash_completion"
+expect_file "offline: fzf shell integration" "$H8/.local/share/awesome-skills/fzf/shell/key-bindings.bash"
 expect_file "offline: ble.sh" "$H8/.local/share/awesome-skills/blesh/ble.sh"
 expect_contains "offline: bashrc uses payload completion" \
   "awesome-skills/bash-completion/bash_completion" "$H8/.bashrc"
+expect_contains "offline: bashrc points ble at fzf integration" \
+  "_ble_contrib_fzf_base=" "$H8/.bashrc"
 expect_contains "offline: bashrc uses payload ble.sh" \
   "awesome-skills/blesh/ble.sh" "$H8/.bashrc"
 
@@ -329,6 +336,7 @@ expect_ok "offline: uninstall removes payload trees" \
   env HOME="$H8" XDG_CONFIG_HOME="$H8/.config" XDG_STATE_HOME="$H8/.local/state" \
   "$INSTALL" --uninstall --quiet
 expect_absent "offline: bash-completion tree removed" "$H8/.local/share/awesome-skills/bash-completion"
+expect_absent "offline: fzf integration tree removed" "$H8/.local/share/awesome-skills/fzf"
 expect_absent "offline: ble.sh tree removed" "$H8/.local/share/awesome-skills/blesh"
 expect_file "offline: binaries left installed" "$H8/.local/bin/starship"
 

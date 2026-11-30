@@ -123,7 +123,7 @@ write_manifest() {
         esac
         case $_wm_rel in
           bin/starship) _wm_v=$STARSHIP_VERSION ;;
-          bin/fzf) _wm_v=$FZF_VERSION ;;
+          bin/fzf|fzf/*) _wm_v=$FZF_VERSION ;;
           bin/zoxide) _wm_v=$ZOXIDE_VERSION ;;
           bash-completion/*) _wm_v=$BASH_COMPLETION_VERSION ;;
           blesh/*) _wm_v=$BLE_VERSION ;;
@@ -199,6 +199,16 @@ build_arch() {
   [ -f "$_ba_tmp/fzf/fzf" ] || die "fzf binary missing from archive"
   cp "$_ba_tmp/fzf/fzf" "$_ba_dest/bin/fzf"
   chmod 755 "$_ba_dest/bin/fzf"
+
+  # ble.sh's fzf integration (especially the prebuilt 0.4.0 release) expects
+  # fzf's shell integration files next to the binary's share directory.
+  mkdir -p "$_ba_dest/fzf/shell"
+  for _fzf_shell in key-bindings.bash completion.bash; do
+    _fzf_shell_url=https://raw.githubusercontent.com/junegunn/fzf/v${FZF_VERSION}/shell/${_fzf_shell}
+    fetch_url "$_fzf_shell_url" "$_ba_dest/fzf/shell/$_fzf_shell"
+    [ -s "$_ba_dest/fzf/shell/$_fzf_shell" ] ||
+      die "fzf shell integration missing: $_fzf_shell"
+  done
 
   _zox_archive=$_ba_tmp/zoxide.tar.gz
   fetch_url "$_zox_url" "$_zox_archive"
